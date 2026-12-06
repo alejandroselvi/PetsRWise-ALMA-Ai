@@ -6,6 +6,7 @@
 
 - Experiencia inspirada en el mockup aprobado: identidad rosa/blanco, logo oficial original de PetsRWise, menú lateral, cabecera ALMA, avatar ilustrativo y botones de acción rápida.
 - Panel derecho: especie, mascota ficticia, ubicación escrita manualmente, idioma/voz, velocidad por defecto 1.20×, biblioteca y alertas.
+- Antes de habilitar el chat, el perfil interactivo solicita especie y nombre ficticio; raza, edad y sexo pueden omitirse. El perfil se comparte localmente entre el chat y el piloto de voz.
 - Conversación con memoria de sesión a través de Responses API. Recuperación de múltiples Vector Stores y búsqueda web mediante el backend actual.
 - Búsqueda de clínicas en pantalla propia; **resultados web no verificados**, sin reservas ni ubicación GPS.
 - Micrófono opcional y síntesis de voz por turnos en español latinoamericano e inglés estadounidense.
@@ -66,6 +67,24 @@ También se admite el formato anterior `ALMA_VECTOR_STORE_ID=vs_unico`.
 2. Selecciona **Buscar veterinario**, escribe una ciudad (por ejemplo, Miami) y comprueba que haya enlaces reales cuando el motor encuentra resultados.
 3. Activa la voz en el panel derecho; haz clic en **Probar voz** (requiere OpenAI API y puede generar costes).
 4. Cambia entre **Español** e **English**. Cambiar el perfil reinicia la conversación para evitar mezclar especies/casos.
+
+## Piloto de voz en vivo (solo localhost)
+
+El piloto vive en `voice_pilot/`, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`) y no comparte el historial del chat. Las búsquedas usan la biblioteca clínica en borrador y no hacen búsqueda web. Lee `OPENAI_API_KEY` del `.env` del proyecto o del entorno local; la clave no se envía al navegador ni se escribe en los logs. Usa solo escenarios ficticios; el audio y las consultas de conocimiento se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar el micrófono e interrumpir a ALMA, y libera el micrófono al terminar o ante un error. El perfil permite responder preguntas manualmente en la página o por voz; los datos se guardan en `.streamlit/pet_profile.sqlite3`, localmente y fuera del control de versiones.
+
+Desde la carpeta del proyecto, en una terminal inicia el servidor local de voz:
+
+```bash
+python3 voice_pilot/server.py
+```
+
+Desde la misma carpeta, en otra terminal inicia Streamlit con el botón habilitado:
+
+```bash
+ALMA_LOCAL_LIVE_VOICE=1 python3 -m streamlit run app.py --server.address 127.0.0.1
+```
+
+Abre http://localhost:8501 y pulsa **🎙️ Hablar con Alma en vivo** en la barra lateral; el piloto abrirá http://localhost:8765 en otra pestaña. El servidor de voz se enlaza únicamente a `127.0.0.1`; no expongas el puerto ni lo publiques. Sin `ALMA_LOCAL_LIVE_VOICE=1`, el botón permanece desactivado.
 
 ## Material visual
 

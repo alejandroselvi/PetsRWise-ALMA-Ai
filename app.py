@@ -20,6 +20,13 @@ from openai import OpenAI
 from PIL import Image
 
 from alma_backend import AlmaProfile, ask_alma, possible_emergency, emergency_message, vector_ids_from_env
+from alma_profile_store import (
+    DEFAULT_PROFILE,
+    is_shared_profile_complete,
+    load_shared_profile,
+    mark_shared_profile_complete,
+    save_shared_profile,
+)
 from alma_voice import DEFAULT_SPEED, synthesize_reply, transcribe_recording
 
 ROOT = Path(__file__).resolve().parent
@@ -123,6 +130,176 @@ def tr(es: str, en: str, language: str) -> str:
     return es if language == "Español" else en
 
 
+PROFILE_WIDGET_KEYS = {
+    "species": "mobile_species",
+    "pet_name": "mobile_pet_name",
+    "breed": "mobile_breed",
+    "age": "mobile_age",
+    "sex": "mobile_sex",
+}
+PROFILE_QUESTIONS = {
+    "species": ("¿Qué especie es tu mascota?", "What species is your pet?"),
+    "pet_name": ("¿Qué nombre ficticio quieres usar?", "What fictional name should we use?"),
+    "breed": ("¿Sabes qué raza o tipo es?", "Do you know the breed or type?"),
+    "age": ("¿Qué edad aproximada tiene, en años?", "About how old is your pet, in years?"),
+    "sex": ("¿Cuál es el sexo de tu mascota?", "What is your pet's sex?"),
+}
+PROFILE_FIELDS_ORDER = tuple(PROFILE_QUESTIONS)
+PROFILE_SPECIES_PROMPT = "Selecciona la especie"
+OPTIONAL_PROFILE_SKIPS = {"breed": "No sé", "age": None, "sex": "No sé"}
+PROFILE_WIZARD_VERSION = 2
+
+
+def begin_profile_wizard() -> None:
+    st.session_state.pet_profile_wizard_active = True
+    st.session_state.pet_profile_wizard_step = 0
+    st.session_state._pet_profile_wizard_version = PROFILE_WIZARD_VERSION
+    for field, widget_key in PROFILE_WIDGET_KEYS.items():
+        value = st.session_state.get(
+            widget_key, shared_pet_profile[field]
+        )
+        if not shared_profile_complete and field in ("species", "pet_name") and value == DEFAULT_PROFILE[field]:
+            value = PROFILE_SPECIES_PROMPT if field == "species" else ""
+        if not shared_profile_complete and field in ("breed", "sex") and value == DEFAULT_PROFILE[field]:
+            value = OPTIONAL_PROFILE_SKIPS[field]
+        if field == "age":
+            st.session_state.pet_wizard_age_unknown = value is None or (
+                not shared_profile_complete and value == DEFAULT_PROFILE["age"]
+            )
+            value = DEFAULT_PROFILE["age"] if value is None else value
+        st.session_state[f"pet_wizard_{field}"] = value
+
+
+def finish_profile_setup() -> bool:
+    try:
+        mark_shared_profile_complete()
+    except ValueError as ex:
+        st.error(str(ex))
+        return False
+    st.session_state.pet_profile_wizard_done = True
+    return True
+
+
+def render_profile_wizard(language: str) -> None:
+    step = st.session_state.pet_profile_wizard_step
+    field = PROFILE_FIELDS_ORDER[step]
+    question_es, question_en = PROFILE_QUESTIONS[field]
+    wizard_key = f"pet_wizard_{field}"
+    with st.container(border=True):
+        st.caption(
+            tr(f"Pregunta {step + 1} de {len(PROFILE_FIELDS_ORDER)}",
+               f"Question {step + 1} of {len(PROFILE_FIELDS_ORDER)}", language)
+        )
+        st.progress((step + 1) / len(PROFILE_FIELDS_ORDER))
+        question = tr(question_es, question_en, language)
+        if field == "species":
+            wizard_species = list(SPECIES_CHOICES)
+            if not shared_profile_complete:
+                wizard_species.insert(0, PROFILE_SPECIES_PROMPT)
+            current_species = st.session_state[wizard_key]
+            if current_species not in wizard_species:
+                wizard_species.append(current_species)
+            st.selectbox(
+                question,
+                wizard_species,
+                format_func=lambda value: value if language == "Español" else SPECIES_CHOICES.get(value, value),
+                key=wizard_key,
+            )
+        elif field == "pet_name":
+            st.text_input(question, max_chars=50, key=wizard_key)
+        elif field == "breed":
+            st.text_input(question, max_chars=70, key=wizard_key)
+        elif field == "age":
+            st.checkbox(
+                tr("No sé la edad", "I don't know the age", language),
+                key="pet_wizard_age_unknown",
+            )
+            st.number_input(
+                question,
+                min_value=0.0,
+                max_value=100.0,
+                step=0.5,
+                key=wizard_key,
+                disabled=st.session_state.pet_wizard_age_unknown,
+            )
+        else:
+            st.selectbox(question, ["Hembra", "Macho", "No sé"], key=wizard_key)
+        if not shared_profile_complete:
+            st.caption(
+                tr(
+                    "Para comenzar son obligatorios la especie y el nombre ficticio. Puedes omitir raza, edad y sexo.",
+                    "Species and a fictional name are required to begin. Breed, age and sex are optional.",
+                    language,
+                )
+            )
+        else:
+            st.caption(
+                tr("Puedes omitir cualquier pregunta; usa solo datos ficticios.",
+                   "You can skip any question; use fictional details only.", language)
+            )
+        back_col, skip_col, next_col = st.columns(3)
+        with back_col:
+            if st.button(
+                tr("Anterior", "Back", language),
+                key="pet_wizard_previous",
+                disabled=step == 0,
+            ):
+                st.session_state.pet_profile_wizard_step -= 1
+                st.rerun()
+        with skip_col:
+            optional_or_editing = shared_profile_complete or field not in ("species", "pet_name")
+            if st.button(
+                tr("Saltar", "Skip", language),
+                key="pet_wizard_skip",
+                disabled=not optional_or_editing,
+            ):
+                if not shared_profile_complete:
+                    save_shared_profile({field: OPTIONAL_PROFILE_SKIPS[field]})
+                    if field == "age":
+                        st.session_state.pet_wizard_age_unknown = True
+                    st.session_state["_shared_profile_revision"] = -1
+                if step == len(PROFILE_FIELDS_ORDER) - 1:
+                    if not shared_profile_complete:
+                        if not finish_profile_setup():
+                            return
+                    st.session_state.pet_profile_wizard_active = False
+                else:
+                    st.session_state.pet_profile_wizard_step += 1
+                st.rerun()
+        with next_col:
+            is_final_step = step == len(PROFILE_FIELDS_ORDER) - 1
+            if is_final_step and not shared_profile_complete:
+                label = tr("Guardar perfil y comenzar", "Save profile and start chat", language)
+            else:
+                label = tr("Guardar perfil", "Save profile", language) if is_final_step else tr("Siguiente", "Next", language)
+            if st.button(label, type="primary", key="pet_wizard_next"):
+                value = st.session_state[wizard_key]
+                if field == "species" and value == PROFILE_SPECIES_PROMPT:
+                    st.warning(tr("Selecciona la especie para continuar.", "Select a species to continue.", language))
+                    return
+                if field == "pet_name" and not value.strip():
+                    st.warning(tr("Escribe un nombre ficticio para continuar.", "Enter a fictional name to continue.", language))
+                    return
+                if field == "age" and st.session_state.pet_wizard_age_unknown:
+                    value = None
+                save_shared_profile({field: value})
+                st.session_state["_shared_profile_revision"] = -1
+                if is_final_step:
+                    if not shared_profile_complete:
+                        if not finish_profile_setup():
+                            return
+                    st.session_state.pet_profile_wizard_active = False
+                else:
+                    st.session_state.pet_profile_wizard_step += 1
+                st.rerun()
+    if shared_profile_complete and st.button(
+        tr("Cerrar cuestionario", "Close questionnaire", language),
+        key="pet_wizard_cancel",
+    ):
+        st.session_state.pet_profile_wizard_active = False
+        st.rerun()
+
+
 st.set_page_config(
     page_title="ALMA | PetsRWise",
     page_icon=Image.open(ICON),
@@ -152,6 +329,9 @@ st.markdown("""
 [data-testid="stSidebar"] [role="radiogroup"] label{background:#FFF;border-radius:13px;padding:.52rem .75rem;}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#FFF0F7;color:#B61F74;}
 .stButton button{border-radius:13px!important;border:1px solid #EDE5EC!important;font-weight:650!important;min-height:41px;}
+.prw-live-voice-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:41px;padding:.45rem .75rem;border:1px solid #EDE5EC;border-radius:13px;background:#FFF0F7;color:#A91E60;font-weight:650;text-align:center;text-decoration:none!important;}
+.prw-live-voice-link:hover{border-color:#EF2990;color:#8E1550;}
+.prw-live-voice-link:focus-visible{outline:2px solid #EF2990;outline-offset:2px;}
 [data-testid="stChatMessage"]{background:rgba(255,255,255,.96)!important;border:1px solid #F3DDE8!important;border-radius:20px!important;box-shadow:0 6px 18px #A73A7012!important;}
 [data-testid="stChatMessage"] p{line-height:1.55;font-family:'Avenir Next',sans-serif!important;}
 [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarAssistant"] img,[data-testid="stChatMessage"] [data-testid="stChatMessageAvatarUser"] img{object-fit:cover!important;border-radius:50%!important;}
@@ -242,9 +422,41 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
 </style>
 """, unsafe_allow_html=True)
 
-for key, val in {"nav": "chat", "messages": [], "previous_response_id": None, "locator_reply": None}.items():
+for key, val in {
+    "nav": "chat",
+    "messages": [],
+    "previous_response_id": None,
+    "locator_reply": None,
+    "pet_profile_wizard_active": False,
+    "pet_profile_wizard_step": 0,
+}.items():
     if key not in st.session_state:
         st.session_state[key] = val
+
+shared_pet_profile, shared_profile_revision = load_shared_profile()
+shared_profile_complete = is_shared_profile_complete()
+if st.session_state.get("_shared_profile_revision") != shared_profile_revision:
+    for field, widget_key in {
+        "species": "mobile_species",
+        "pet_name": "mobile_pet_name",
+        "breed": "mobile_breed",
+        "age": "mobile_age",
+        "sex": "mobile_sex",
+    }.items():
+        value = shared_pet_profile[field]
+        if field == "age":
+            st.session_state["mobile_age_unknown"] = value is None
+            value = DEFAULT_PROFILE["age"] if value is None else value
+        st.session_state[widget_key] = value
+    st.session_state["_shared_profile_revision"] = shared_profile_revision
+if not shared_profile_complete:
+    st.session_state.messages = []
+    st.session_state.previous_response_id = None
+if not shared_profile_complete and (
+    st.session_state.get("_pet_profile_wizard_version") != PROFILE_WIZARD_VERSION
+    or not st.session_state.pet_profile_wizard_active
+):
+    begin_profile_wizard()
 
 # Safe defaults for hamburger controls.
 mobile_species = "Perro"
@@ -274,6 +486,20 @@ with st.sidebar:
     st.radio("Navegación" if language == "Español" else "Navigation",
              list(routes), format_func=lambda k: routes[k], key="nav", label_visibility="collapsed")
     st.divider()
+    if os.getenv("ALMA_LOCAL_LIVE_VOICE", "0").strip() == "1":
+        st.markdown(
+            '<a class="prw-live-voice-link" href="http://localhost:8765" '
+            'target="_blank" rel="noopener noreferrer">🎙️ Hablar con Alma en vivo</a>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.button(
+            "🎙️ Hablar con Alma en vivo",
+            disabled=True,
+            use_container_width=True,
+            help="Activa ALMA_LOCAL_LIVE_VOICE=1 para habilitar el piloto local.",
+            key="live_voice_disabled",
+        )
     if st.button(tr("↻ Nueva conversación", "↻ New conversation", language), use_container_width=True):
         st.session_state.messages = []
         st.session_state.previous_response_id = None
@@ -283,11 +509,27 @@ with st.sidebar:
                   "🔒 Internal prototype. Use fictional animals and scenarios only.", language))
     st.caption("© PetsRWise · ALMA Web v0.7")
 
+    if st.button(
+        tr("📝 Completar perfil paso a paso", "📝 Complete pet profile step by step", language),
+        use_container_width=True,
+        key="open_pet_profile_wizard",
+    ):
+        begin_profile_wizard()
+        st.rerun()
+
+    if st.session_state.pet_profile_wizard_active and shared_profile_complete:
+        render_profile_wizard(language)
+    if st.session_state.pop("pet_profile_wizard_done", False):
+        st.success(tr("Perfil compartido actualizado.", "Shared pet profile updated.", language))
+
     with st.expander(tr("🐾 Perfil de mascota", "🐾 Pet profile", language), expanded=False):
-        mobile_species = st.selectbox(tr("Especie", "Species", language), list(SPECIES_CHOICES),
-                                      format_func=lambda s: s if language == "Español" else SPECIES_CHOICES[s],
+        profile_species_options = list(SPECIES_CHOICES)
+        if st.session_state.mobile_species not in profile_species_options:
+            profile_species_options.append(st.session_state.mobile_species)
+        mobile_species = st.selectbox(tr("Especie", "Species", language), profile_species_options,
+                                      format_func=lambda s: s if language == "Español" else SPECIES_CHOICES.get(s, s),
                                       key="mobile_species")
-        mobile_pet_name = st.text_input(tr("Nombre ficticio", "Fictional pet name", language), value="Max", max_chars=50, key="mobile_pet_name")
+        mobile_pet_name = st.text_input(tr("Nombre ficticio", "Fictional pet name", language), max_chars=50, key="mobile_pet_name")
         mobile_breeds = {
             "Perro": ["Criollo / Mestizo", "Golden Retriever", "Labrador Retriever", "Pastor Alemán", "Bulldog", "Otra / No sé"],
             "Gato": ["Criollo / Mestizo", "Persa", "Siamés", "Maine Coon", "Ragdoll", "Otra / No sé"],
@@ -295,13 +537,30 @@ with st.sidebar:
             "Bovino": ["Criollo", "Holstein", "Brahman", "Hereford", "Angus", "Otra / No sé"],
             "Ave": ["Mestiza", "Canario", "Periquito", "Papagayo", "Gallina", "Otra / No sé"],
         }
-        mobile_breed = st.selectbox(tr("Raza", "Breed", language), mobile_breeds.get(mobile_species, ["Otra / No sé"]), key="mobile_breed")
+        breed_options = list(mobile_breeds.get(mobile_species, ["Otra / No sé"]))
+        if st.session_state.mobile_breed not in breed_options:
+            breed_options.append(st.session_state.mobile_breed)
+        mobile_breed = st.selectbox(tr("Raza", "Breed", language), breed_options, key="mobile_breed")
         mobile_age, mobile_sex = st.columns(2)
         with mobile_age:
-            mobile_pet_age = st.number_input(tr("Edad", "Age", language), 0.0, 100.0, 3.0, 0.5, key="mobile_age")
+            mobile_age_unknown = st.checkbox(
+                tr("No sé la edad", "I don't know the age", language),
+                key="mobile_age_unknown",
+            )
+            mobile_pet_age = st.number_input(
+                tr("Edad", "Age", language),
+                0.0,
+                100.0,
+                step=0.5,
+                key="mobile_age",
+                disabled=mobile_age_unknown,
+            )
         with mobile_sex:
-            mobile_sex_choice = st.selectbox(tr("Sexo", "Sex", language), ["Hembra", "Macho", "No sé"],
-                                             format_func=lambda s: s if language == "Español" else {"Hembra":"Female", "Macho":"Male", "No sé":"Unknown"}[s],
+            sex_options = ["Hembra", "Macho", "No sé"]
+            if st.session_state.mobile_sex not in sex_options:
+                sex_options.append(st.session_state.mobile_sex)
+            mobile_sex_choice = st.selectbox(tr("Sexo", "Sex", language), sex_options,
+                                             format_func=lambda s: s if language == "Español" else {"Hembra":"Female", "Macho":"Male", "No sé":"Unknown"}.get(s, s),
                                              key="mobile_sex")
 
     with st.expander(tr("📍 Ubicación", "📍 Location", language), expanded=False):
@@ -336,12 +595,28 @@ speed = mobile_speed
 auto_speak = mobile_auto_speak
 web_on = mobile_web_on
 vectors = vector_ids_from_env()
+pet_age_for_profile = None if mobile_age_unknown else float(mobile_pet_age)
+
+shared_pet_profile, shared_profile_revision = save_shared_profile({
+    "species": species,
+    "pet_name": pet_name,
+    "breed": breed,
+    "age": pet_age_for_profile,
+    "sex": pet_sex,
+})
+st.session_state["_shared_profile_revision"] = shared_profile_revision
+shared_profile_complete = is_shared_profile_complete()
+if not shared_profile_complete:
+    st.session_state.messages = []
+    st.session_state.previous_response_id = None
+    if not st.session_state.pet_profile_wizard_active:
+        begin_profile_wizard()
 
 profile_values = {
     "species": species.lower(),
     "pet_name": pet_name,
     "breed": breed,
-    "age": float(pet_age),
+    "age": pet_age_for_profile,
     "sex": pet_sex,
     "language": language,
     "country": country,
@@ -352,7 +627,7 @@ profile_parameters = inspect.signature(AlmaProfile).parameters
 profile = AlmaProfile(**{name: value for name, value in profile_values.items() if name in profile_parameters})
 model = os.getenv("ALMA_MODEL", "gpt-5.4-mini")
 profile_breed = getattr(profile, "breed", breed)
-profile_age = getattr(profile, "age", float(pet_age))
+profile_age = getattr(profile, "age", pet_age_for_profile)
 profile_sex = getattr(profile, "sex", pet_sex)
 signature = (profile.species, profile.pet_name, profile_breed, profile_age, profile_sex,
              profile.language, profile.country, profile.state, profile.city,
@@ -395,6 +670,16 @@ with st.container(key="alma_main_content"):
         <div><div class="prw-hero-title">{tr('Hola, soy','Hello, I’m',language)} <b>ALMA</b></div>
         <div class="prw-hero-sub">{tr('Tu asistente de IA para bienestar animal, información y orientación hacia atención veterinaria.','Your AI assistant for animal wellness information and finding veterinary services.',language)}</div>
         <span class="prw-hero-pill">✦ {tr('Avatar ilustrativo · No es médica veterinaria','Illustrative avatar · Not a veterinarian',language)}</span></div></section>""",unsafe_allow_html=True)
+    if st.session_state.nav == "chat" and not shared_profile_complete:
+        with st.container(border=True):
+            st.subheader(tr("Antes de empezar, conozcamos a tu mascota", "First, let's get to know your pet", language))
+            st.write(tr(
+                "Completa la especie y un nombre ficticio para habilitar el chat. Raza, edad y sexo son opcionales; puedes indicar que no los sabes.",
+                "Enter the species and a fictional name to unlock the chat. Breed, age and sex are optional; you can mark them as unknown.",
+                language,
+            ))
+            render_profile_wizard(language)
+        st.stop()
     if st.session_state.nav == "chat":
         if not st.session_state.messages:
             welcome = tr(

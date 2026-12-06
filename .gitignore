@@ -4,3 +4,6 @@
 __pycache__/
 *.pyc
 .streamlit/secrets.toml
+.streamlit/pet_profile.sqlite3
+.streamlit/pet_profile.sqlite3-shm
+.streamlit/pet_profile.sqlite3-wal

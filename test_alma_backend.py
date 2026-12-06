@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 from alma_backend import (
-    AlmaProfile, ask_alma, build_tools, extract_sources,
+    AlmaProfile, ask_alma, build_tools, extract_sources, instructions_for,
     possible_emergency, vector_ids_from_env,
 )
 from alma_voice import DEFAULT_SPEED, speech_instructions
@@ -56,6 +56,10 @@ class AlmaBackendTests(unittest.TestCase):
         self.assertEqual(kwargs['model'], 'test-model')
         self.assertEqual(kwargs['tools'][0]['vector_store_ids'], ['vs_one'])
         self.assertEqual(out.text, 'Demo')
+
+    def test_unknown_pet_age_is_not_presented_as_zero_years(self):
+        instructions = instructions_for(AlmaProfile(age=None))
+        self.assertIn('Fictional age in years: not provided', instructions)
 
     def test_emergency_referral_skips_api_and_tools(self):
         prompts = ["Tiene dificultad para respirar", "Se desplomó", "Tiene convulsiones",

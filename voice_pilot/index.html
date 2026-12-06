@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16152b">
+<title>Llamada en vivo con Alma | PetsRWise</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/voice.js" defer></script>
+</head>
+<body data-call-state="idle">
+<main class="call-screen">
+  <div class="topline"><span class="secure-dot" aria-hidden="true"></span>PETSRWISE · LLAMADA DE PRUEBA</div>
+  <section class="caller" aria-label="Llamada con Alma">
+    <div class="avatar-stage" aria-hidden="true">
+      <div class="avatar-ring avatar-ring-one"></div>
+      <div class="avatar-ring avatar-ring-two"></div>
+      <div class="avatar"><img src="/alma-avatar.png" alt="Retrato ilustrativo de Alma"></div>
+    </div>
+    <h1>Alma</h1>
+    <p class="role">Asistente de PetsRWise</p>
+    <p id="status" role="status" aria-live="polite">Lista para hablar contigo</p>
+    <p id="duration" class="duration">00:00</p>
+    <p id="mic-status" class="mic-status">Micrófono apagado</p>
+    <p id="activity" class="activity" aria-live="polite">Español latinoamericano</p>
+  </section>
+
+  <div class="controls" aria-label="Controles de llamada">
+    <button id="mute" class="control control-secondary" type="button" aria-pressed="false" hidden disabled>
+      <span class="control-icon" aria-hidden="true">⌁</span>
+      <span id="mute-label">Silenciar</span>
+    </button>
+    <button id="start" class="control control-call" type="button">
+      <span class="control-icon" aria-hidden="true">☎</span>
+      <span>Llamar a Alma</span>
+    </button>
+    <button id="stop" class="control control-end" type="button" hidden disabled>
+      <span class="control-icon" aria-hidden="true">☎</span>
+      <span>Terminar</span>
+    </button>
+  </div>
+
+  <section class="profile-panel" aria-labelledby="profile-title">
+    <h2 id="profile-title">Conoce mejor a tu mascota</h2>
+    <p class="profile-intro">Responde una pregunta a la vez o completa el perfil hablando con Alma. Puedes omitir cualquier dato.</p>
+    <p id="profile-count" class="profile-count">Pregunta 1 de 5</p>
+    <label id="profile-question" for="profile-answer">¿Qué especie es tu mascota?</label>
+    <div id="profile-answer-wrap"></div>
+    <div class="profile-controls">
+      <button id="profile-skip" type="button">Saltar</button>
+      <button id="profile-next" type="button">Guardar y continuar</button>
+    </div>
+    <p id="profile-status" class="profile-status" role="status" aria-live="polite"></p>
+    <p class="profile-privacy">Perfil ficticio compartido localmente entre el chat y esta prueba de voz.</p>
+  </section>
+
+  <p class="notice">Usa solo escenarios ficticios. La llamada consulta los vector stores configurados, pero no comparte el historial del chat. El audio se envía a OpenAI; los documentos clínicos pueden ser borradores y no sustituyen a un veterinario.</p>
+  <a id="handoff" href="http://localhost:8501">Volver a Alma y buscar un veterinario</a>
+  <p class="small">El enlace vuelve al chat local; no llama ni transfiere a una clínica.</p>
+  <audio id="audio" autoplay playsinline></audio>
+  <button id="play" class="play-audio" type="button" hidden>Activar sonido</button>
+</main>
+</body>
+</html>
