@@ -131,6 +131,13 @@ def _validated_updates(updates: dict) -> dict:
     return cleaned
 
 
+def validate_profile(profile: dict | None = None) -> dict:
+    normalized = DEFAULT_PROFILE.copy()
+    if profile is not None:
+        normalized.update(_validated_updates(profile))
+    return normalized
+
+
 def save_shared_profile(updates: dict, path: Path | None = None) -> tuple[dict, int]:
     cleaned = _validated_updates(updates)
     with closing(_database(path)) as connection:

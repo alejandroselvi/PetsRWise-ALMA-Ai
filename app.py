@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import inspect
 import json
+from urllib.parse import urlsplit
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -31,7 +32,10 @@ from alma_voice import DEFAULT_SPEED, synthesize_reply, transcribe_recording
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
-for secret_name in ("OPENAI_API_KEY", "ALMA_VECTOR_STORE_IDS", "ALMA_VECTOR_STORE_ID", "ALMA_MODEL"):
+for secret_name in (
+    "OPENAI_API_KEY", "ALMA_VECTOR_STORE_IDS", "ALMA_VECTOR_STORE_ID", "ALMA_MODEL",
+    "ALMA_LIVE_VOICE_URL",
+):
     if not os.getenv(secret_name):
         try:
             secret_value = st.secrets[secret_name]
@@ -486,18 +490,40 @@ with st.sidebar:
     st.radio("Navegación" if language == "Español" else "Navigation",
              list(routes), format_func=lambda k: routes[k], key="nav", label_visibility="collapsed")
     st.divider()
-    if os.getenv("ALMA_LOCAL_LIVE_VOICE", "0").strip() == "1":
+    hosted_voice_url = os.getenv("ALMA_LIVE_VOICE_URL", "").strip().rstrip("/")
+    local_voice_enabled = os.getenv("ALMA_LOCAL_LIVE_VOICE", "0").strip() == "1"
+    hosted_url_parts = urlsplit(hosted_voice_url)
+    if hosted_voice_url and (
+        hosted_url_parts.scheme != "https"
+        or not hosted_url_parts.netloc
+        or hosted_url_parts.username
+        or hosted_url_parts.password
+        or hosted_url_parts.path
+        or hosted_url_parts.query
+        or hosted_url_parts.fragment
+    ):
+        st.error("ALMA_LIVE_VOICE_URL debe ser el origen HTTPS del servidor de voz.")
+        hosted_voice_url = ""
+    live_voice_url = hosted_voice_url or (
+        "http://localhost:8765" if local_voice_enabled else ""
+    )
+    if live_voice_url:
         st.markdown(
-            '<a class="prw-live-voice-link" href="http://localhost:8765" '
+            f'<a class="prw-live-voice-link" href="{html.escape(live_voice_url, quote=True)}" '
             'target="_blank" rel="noopener noreferrer">🎙️ Hablar con Alma en vivo</a>',
             unsafe_allow_html=True,
         )
     else:
+        voice_help = (
+            "Configura ALMA_LIVE_VOICE_URL en Secrets para habilitar el piloto alojado."
+            if not local_voice_enabled
+            else "Activa ALMA_LOCAL_LIVE_VOICE=1 para habilitar el piloto local."
+        )
         st.button(
             "🎙️ Hablar con Alma en vivo",
             disabled=True,
             use_container_width=True,
-            help="Activa ALMA_LOCAL_LIVE_VOICE=1 para habilitar el piloto local.",
+            help=voice_help,
             key="live_voice_disabled",
         )
     if st.button(tr("↻ Nueva conversación", "↻ New conversation", language), use_container_width=True):

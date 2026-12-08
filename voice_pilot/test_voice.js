@@ -3,7 +3,7 @@ const {test} = require("node:test");
 const {readFileSync} = require("node:fs");
 const vm = require("node:vm");
 
-function browser({micError, sessionError, knowledgeResult} = {}) {
+function browser({micError, sessionError, knowledgeResult, profileMode, savedProfile} = {}) {
   const el = () => Object.assign(new EventTarget(), {
     textContent:"",
     disabled:false,
@@ -18,6 +18,8 @@ function browser({micError, sessionError, knowledgeResult} = {}) {
     profileCount, profileQuestion, profileAnswerWrap, profileSkip, profileNext, profileStatus] =
     Array.from({length:18},el);
   const body = {dataset:{}};
+  body.dataset.profileMode = profileMode || "";
+  const profilePrivacy = el();
   const map = {
     "#start":start,"#stop":stop,"#mute":mute,"#mute-label":muteLabel,
     "#status":status,"#duration":duration,"#mic-status":micStatus,
@@ -25,10 +27,13 @@ function browser({micError, sessionError, knowledgeResult} = {}) {
     "#profile-count":profileCount,"#profile-question":profileQuestion,
     "#profile-answer-wrap":profileAnswerWrap,"#profile-skip":profileSkip,
     "#profile-next":profileNext,"#profile-status":profileStatus,
+    "#profile-privacy":profilePrivacy,
   };
   const track = {stopped:false, enabled:true, stop(){this.stopped=true;}};
   const sent = [];
   const requests = [];
+  const storage = new Map();
+  if (savedProfile) storage.set("alma-live-pet-profile-v1", JSON.stringify(savedProfile));
   let profile = {species:"Perro",pet_name:"Max",breed:"Criollo",age:3,sex:"Hembra"};
   let closed;
   channel.readyState = "open";
@@ -50,6 +55,10 @@ function browser({micError, sessionError, knowledgeResult} = {}) {
       querySelector:(key)=>key==="#profile-answer" ? profileAnswerWrap.children[0] : map[key],
       createElement:(tag)=>Object.assign(el(),{tagName:tag.toUpperCase()}),
       body,
+    },
+    localStorage:{
+      getItem:(key)=>storage.get(key) ?? null,
+      setItem:(key,value)=>storage.set(key,value),
     },
     window,
     AbortController,
@@ -78,9 +87,16 @@ function browser({micError, sessionError, knowledgeResult} = {}) {
           json:async()=>knowledgeResult || {text:"Respuesta de la biblioteca.",sources:[]},
         };
       }
+      if(path==="/hangup") {
+        return {ok:true,json:async()=>({status:"closed"})};
+      }
       return {
         ok:!sessionError,
         text:async()=>sessionError||"test-answer",
+        headers:{
+          get:(name)=>name==="X-ALMA-Session-Token" && profileMode==="browser"
+            ? "a".repeat(32) : null,
+        },
       };
     },
   };
@@ -89,6 +105,7 @@ function browser({micError, sessionError, knowledgeResult} = {}) {
   return {
     sandbox,status,duration,micStatus,activity,track,start,stop,mute,requests,sent,channel,
     profileAnswerWrap,profileNext,profileSkip,profileStatus,
+    profilePrivacy,storage,
     get closed(){return closed;},
   };
 }
@@ -171,4 +188,44 @@ test("saves one interactive profile answer then advances to the next question",a
   assert.equal(b.profileNext.disabled,false);
   assert.equal(b.profileAnswerWrap.children[0].name,"pet_name");
   assert.ok(b.requests.some((item)=>item.path==="/profile" && item.options?.method==="POST"));
+});
+
+test("public voice profile stays in this browser and is sent with session setup",async()=>{
+  const b=browser({profileMode:"browser"});
+  await new Promise((resolve)=>setTimeout(resolve,0));
+  assert.equal(b.profilePrivacy.textContent,
+    "El perfil se guarda solo en este navegador; no se comparte con otros visitantes.");
+  assert.equal(b.requests.length,0);
+  const species = b.profileAnswerWrap.children[0];
+  assert.equal(species.value,"Perro");
+  await vm.runInContext("saveProfileAnswer()",b.sandbox);
+  const saved = JSON.parse(b.storage.get("alma-live-pet-profile-v1"));
+  assert.equal(saved.species,"Perro");
+  assert.equal(b.profileAnswerWrap.children[0].name,"pet_name");
+
+  await vm.runInContext("setup()",b.sandbox);
+  const session = b.requests.find((item)=>item.path==="/session");
+  assert.equal(session.options.headers["Content-Type"],"application/json");
+  assert.deepEqual(JSON.parse(session.options.body),{
+    sdp:"test-offer",
+    profile:saved,
+  });
+  b.stop.dispatchEvent(new Event("click"));
+});
+
+test("public voice tool profile updates do not write to the shared server profile",async()=>{
+  const b=browser({profileMode:"browser"});
+  await vm.runInContext("setup()",b.sandbox);
+  b.channel.dispatchEvent(new MessageEvent("message",{data:JSON.stringify({
+    type:"response.function_call_arguments.done",
+    name:"save_pet_profile",
+    call_id:"browser-profile-call",
+    arguments:JSON.stringify({species:"Gato",pet_name:"Luna"}),
+  })}));
+  await new Promise((resolve)=>setTimeout(resolve,0));
+  const saved = JSON.parse(b.storage.get("alma-live-pet-profile-v1"));
+  assert.equal(saved.species,"Gato");
+  assert.equal(saved.pet_name,"Luna");
+  assert.equal(b.requests.some((item)=>item.path==="/profile"),false);
+  b.stop.dispatchEvent(new Event("click"));
 });

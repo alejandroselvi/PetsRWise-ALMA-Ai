@@ -16,14 +16,19 @@ const profileAnswerWrap = document.querySelector("#profile-answer-wrap");
 const profileSkip = document.querySelector("#profile-skip");
 const profileNext = document.querySelector("#profile-next");
 const profileStatus = document.querySelector("#profile-status");
+const profilePrivacy = document.querySelector("#profile-privacy");
+const profileMode = document.body.dataset.profileMode || "shared";
+const profileStorageKey = "alma-live-pet-profile-v1";
+const maxCallSeconds = Number(document.body.dataset.maxCallSeconds) || 300;
 let active = null;
-let petProfile = {
+const defaultPetProfile = {
   species: "Perro",
   pet_name: "Max",
   breed: "Criollo / Mestizo",
   age: 3,
   sex: "Hembra",
 };
+let petProfile = {...defaultPetProfile};
 let profileStep = 0;
 const profileFields = [
   {key: "species", question: "¿Qué especie es tu mascota?", type: "select",
@@ -36,6 +41,37 @@ const profileFields = [
 ];
 const report = (message) => { statusEl.textContent = message; };
 const setCallState = (state) => { document.body.dataset.callState = state; };
+
+function validateProfileUpdates(updates) {
+  if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
+    throw new Error("Los datos del perfil no son válidos.");
+  }
+  const allowedFields = new Set(["species", "pet_name", "breed", "age", "sex"]);
+  const cleaned = {};
+  for (const [field, value] of Object.entries(updates)) {
+    if (!allowedFields.has(field)) throw new Error("El perfil contiene datos no permitidos.");
+    if (field === "age") {
+      if (value !== null && (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)) {
+        throw new Error("La edad debe estar entre 0 y 100 años.");
+      }
+      cleaned[field] = value;
+      continue;
+    }
+    if (typeof value !== "string") throw new Error("Los datos del perfil no son válidos.");
+    const text = value.trim();
+    const limit = field === "pet_name" ? 50 : field === "breed" ? 70 : field === "species" ? 60 : 30;
+    if (text.length > limit) throw new Error("La respuesta es demasiado larga.");
+    cleaned[field] = text;
+  }
+  return cleaned;
+}
+
+function saveBrowserProfile(updates) {
+  const nextProfile = {...petProfile, ...validateProfileUpdates(updates)};
+  localStorage.setItem(profileStorageKey, JSON.stringify(nextProfile));
+  petProfile = nextProfile;
+  return petProfile;
+}
 
 function renderProfileQuestion() {
   const field = profileFields[profileStep];
@@ -72,6 +108,21 @@ function renderProfileQuestion() {
 }
 
 async function loadPetProfile() {
+  if (profileMode === "browser") {
+    try {
+      const saved = localStorage.getItem(profileStorageKey);
+      petProfile = saved
+        ? {...defaultPetProfile, ...validateProfileUpdates(JSON.parse(saved))}
+        : {...defaultPetProfile};
+      profilePrivacy.textContent =
+        "El perfil se guarda solo en este navegador; no se comparte con otros visitantes.";
+    } catch (error) {
+      petProfile = {...defaultPetProfile};
+      profileStatus.textContent = error.message || "No se pudo cargar el perfil del navegador.";
+    }
+    renderProfileQuestion();
+    return;
+  }
   try {
     const response = await fetch("/profile");
     const result = await response.json();
@@ -105,6 +156,11 @@ async function saveProfileAnswer() {
   profileNext.disabled = true;
   profileSkip.disabled = true;
   try {
+    if (profileMode === "browser") {
+      saveBrowserProfile({[field.key]: value});
+      advanceProfile();
+      return;
+    }
     const response = await fetch("/profile", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
@@ -134,6 +190,19 @@ function end(message = "Llamada finalizada.") {
   const call = active;
   active = null;
   if (call) {
+    if (call.serverSessionToken) {
+      fetch("/hangup", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({session_token: call.serverSessionToken}),
+        keepalive: true,
+      }).then((response) => {
+        if (!response.ok) throw new Error("No se pudo confirmar el cierre remoto.");
+      }).catch(() => {
+        profileStatus.textContent =
+          "El servidor finalizará la llamada dentro del límite de 5 minutos.";
+      });
+    }
     clearTimeout(call.setupTimer);
     clearTimeout(call.durationTimer);
     clearInterval(call.clockInterval);
@@ -171,7 +240,10 @@ async function respondToKnowledgeCall(call, event) {
     const response = await fetch("/knowledge-search", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({query: args.query}),
+      body: JSON.stringify({
+        query: args.query,
+        ...(profileMode === "browser" ? {profile: petProfile} : {}),
+      }),
       signal: call.controller.signal,
     });
     const result = await response.json();
@@ -203,20 +275,30 @@ async function respondToProfileSave(call, event) {
   let output;
   try {
     const updates = JSON.parse(event.arguments || "{}");
-    activity.textContent = "Actualizando el perfil compartido…";
-    const response = await fetch("/profile", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(updates),
-      signal: call.controller.signal,
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "No se pudo guardar el perfil.");
-    petProfile = result.profile;
-    renderProfileQuestion();
-    profileStatus.textContent = "Alma actualizó el perfil que confirmaste.";
-    activity.textContent = "Perfil compartido actualizado";
-    output = {saved_fields: Object.keys(updates), status: "Perfil actualizado."};
+    activity.textContent = profileMode === "browser"
+      ? "Actualizando el perfil de este navegador…"
+      : "Actualizando el perfil compartido…";
+    if (profileMode === "browser") {
+      saveBrowserProfile(updates);
+      renderProfileQuestion();
+      profileStatus.textContent = "Alma actualizó el perfil que confirmaste.";
+      activity.textContent = "Perfil de este navegador actualizado";
+      output = {saved_fields: Object.keys(updates), status: "Perfil actualizado."};
+    } else {
+      const response = await fetch("/profile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(updates),
+        signal: call.controller.signal,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo guardar el perfil.");
+      petProfile = result.profile;
+      renderProfileQuestion();
+      profileStatus.textContent = "Alma actualizó el perfil que confirmaste.";
+      activity.textContent = "Perfil compartido actualizado";
+      output = {saved_fields: Object.keys(updates), status: "Perfil actualizado."};
+    }
   } catch (error) {
     if (active !== call) return;
     output = {error: error.message || "No se pudo actualizar el perfil."};
@@ -237,7 +319,7 @@ async function respondToProfileSave(call, event) {
 async function setup() {
   if (active) return;
   if (!navigator.mediaDevices?.getUserMedia || !globalThis.RTCPeerConnection) {
-    report("Abre esta prueba en un navegador compatible desde localhost.");
+    report("Abre esta prueba en un navegador compatible desde una conexión segura.");
     return;
   }
   const call = {controller: new AbortController(), connected: false};
@@ -292,7 +374,7 @@ async function setup() {
       call.clockInterval = setInterval(() => updateDuration(call), 1000);
       call.durationTimer = setTimeout(() => {
         if (active === call) end("Terminó el límite de 5 minutos de la prueba.");
-      }, 300000);
+      }, maxCallSeconds * 1000);
       channel.send(JSON.stringify({type: "response.create"}));
     });
     channel.addEventListener("message", ({data}) => {
@@ -328,15 +410,24 @@ async function setup() {
     if (active !== call) return;
     await pc.setLocalDescription(offer);
     if (active !== call) return;
+    const isBrowserProfile = profileMode === "browser";
     const res = await fetch("/session", {
       method: "POST",
-      headers: {"Content-Type": "application/sdp"},
-      body: pc.localDescription.sdp,
+      headers: {"Content-Type": isBrowserProfile ? "application/json" : "application/sdp"},
+      body: isBrowserProfile
+        ? JSON.stringify({sdp: pc.localDescription.sdp, profile: petProfile})
+        : pc.localDescription.sdp,
       signal: call.controller.signal,
     });
     const answer = await res.text();
     if (active !== call) return;
     if (!res.ok) throw new Error(answer || "No se pudo abrir la llamada.");
+    if (isBrowserProfile) {
+      call.serverSessionToken = res.headers.get("X-ALMA-Session-Token");
+      if (!call.serverSessionToken) {
+        throw new Error("El servidor no pudo configurar el cierre seguro de la llamada.");
+      }
+    }
     await pc.setRemoteDescription({type: "answer", sdp: answer});
   } catch (error) {
     if (active !== call) return;

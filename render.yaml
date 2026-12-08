@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: alma-live-voice
+    runtime: python
+    plan: starter
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 voice_pilot/server.py
+    healthCheckPath: /healthz
+    disk:
+      name: alma-live-voice-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ALMA_VOICE_PUBLIC
+        value: "1"
+      - key: ALMA_STREAMLIT_APP_URL
+        value: https://petsrwise-alma-aigit-gu9crsgerrr6gmfmjzgmsj.streamlit.app
+      - key: ALMA_USAGE_DB
+        value: /var/data/voice_usage.sqlite3
+      - key: ALMA_RATE_LIMIT_SALT
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ALMA_VECTOR_STORE_IDS
+        sync: false
+      - key: ALMA_MODEL
+        value: gpt-5.4-mini
+      - key: ALMA_REALTIME_MODEL
+        value: gpt-realtime

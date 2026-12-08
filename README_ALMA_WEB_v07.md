@@ -68,9 +68,13 @@ También se admite el formato anterior `ALMA_VECTOR_STORE_ID=vs_unico`.
 3. Activa la voz en el panel derecho; haz clic en **Probar voz** (requiere OpenAI API y puede generar costes).
 4. Cambia entre **Español** e **English**. Cambiar el perfil reinicia la conversación para evitar mezclar especies/casos.
 
-## Piloto de voz en vivo (solo localhost)
+## Piloto de voz en vivo
 
-El piloto vive en `voice_pilot/`, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`) y no comparte el historial del chat. Las búsquedas usan la biblioteca clínica en borrador y no hacen búsqueda web. Lee `OPENAI_API_KEY` del `.env` del proyecto o del entorno local; la clave no se envía al navegador ni se escribe en los logs. Usa solo escenarios ficticios; el audio y las consultas de conocimiento se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar el micrófono e interrumpir a ALMA, y libera el micrófono al terminar o ante un error. El perfil permite responder preguntas manualmente en la página o por voz; los datos se guardan en `.streamlit/pet_profile.sqlite3`, localmente y fuera del control de versiones.
+El piloto vive en `voice_pilot/`, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`) y no comparte el historial del chat. Las búsquedas usan la biblioteca clínica en borrador y no hacen búsqueda web. Usa solo escenarios ficticios; el audio y las consultas de conocimiento se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar e interrumpir a ALMA, y libera el micrófono al terminar o ante un error.
+
+### Prueba local
+
+El servidor lee `OPENAI_API_KEY` del `.env` del proyecto o del entorno local; la clave no se envía al navegador ni se escribe en los logs. El perfil se comparte localmente con el chat mediante `.streamlit/pet_profile.sqlite3`.
 
 Desde la carpeta del proyecto, en una terminal inicia el servidor local de voz:
 
@@ -84,7 +88,25 @@ Desde la misma carpeta, en otra terminal inicia Streamlit con el botón habilita
 ALMA_LOCAL_LIVE_VOICE=1 python3 -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Abre http://localhost:8501 y pulsa **🎙️ Hablar con Alma en vivo** en la barra lateral; el piloto abrirá http://localhost:8765 en otra pestaña. El servidor de voz se enlaza únicamente a `127.0.0.1`; no expongas el puerto ni lo publiques. Sin `ALMA_LOCAL_LIVE_VOICE=1`, el botón permanece desactivado.
+Abre http://localhost:8501 y pulsa **🎙️ Hablar con Alma en vivo** en la barra lateral; el piloto abrirá http://localhost:8765 en otra pestaña. El servidor de voz se enlaza únicamente a `127.0.0.1`; no expongas el puerto. Sin `ALMA_LOCAL_LIVE_VOICE=1`, el botón permanece desactivado.
+
+### Habilitar en Streamlit Cloud (acceso público)
+
+La app de Streamlit Cloud no puede usar el servidor local de tu Mac. `localhost` en una página alojada es el dispositivo de cada visitante, así que la voz alojada necesita un backend HTTPS separado. El blueprint [render.yaml](./render.yaml) configura el piloto en Render con un disco persistente para los límites de uso. Render Starter y OpenAI pueden generar cargos.
+
+1. En Render, crea un **Blueprint** desde este repositorio y despliega `alma-live-voice`.
+2. En la configuración del servicio Render, agrega `OPENAI_API_KEY` y `ALMA_VECTOR_STORE_IDS` como secretos. No pongas la clave en GitHub ni en Streamlit.
+3. En los **Secrets** de la app de Streamlit Cloud, agrega el origen HTTPS asignado por Render:
+
+   ```toml
+   ALMA_LIVE_VOICE_URL = "https://<tu-servicio>.onrender.com"
+   ```
+
+4. Reinicia/redeploy la app de Streamlit Cloud. El botón abre el backend de Render. No configures `ALMA_LOCAL_LIVE_VOICE=1` en Cloud.
+
+El piloto alojado es anónimo y público, pero el servidor limita las sesiones a 5 minutos (terminación también solicitada al API de Realtime), 3 sesiones por IP por hora y 20 sesiones globales por día. Las búsquedas de biblioteca tienen límites independientes de 20 por IP/hora y 100 globales/día. Los contadores se guardan en el disco persistente y solo guardan un HMAC de la IP, no la IP original. El perfil de voz se conserva únicamente en el navegador de cada visitante y **no se sincroniza** con el chat ni con otros visitantes. La clave de OpenAI permanece en los secretos del backend.
+
+Estos límites reducen el abuso, pero no equivalen a un presupuesto monetario fijo; configura también alertas de uso en el proyecto de OpenAI.
 
 ## Material visual
 

@@ -10,6 +10,7 @@ from alma_profile_store import (
     load_shared_profile,
     mark_shared_profile_complete,
     save_shared_profile,
+    validate_profile,
 )
 
 
@@ -104,6 +105,14 @@ class SharedPetProfileTest(unittest.TestCase):
                 save_shared_profile({"location": "Miami"}, path)
             with self.assertRaises(ValueError):
                 save_shared_profile({"age": float("nan")}, path)
+
+    def test_validate_profile_normalizes_browser_scoped_profile_without_persisting(self):
+        profile = validate_profile({"species": "Gato", "pet_name": "Luna"})
+        self.assertEqual(profile["species"], "Gato")
+        self.assertEqual(profile["pet_name"], "Luna")
+        self.assertEqual(profile["breed"], "Criollo / Mestizo")
+        with self.assertRaises(ValueError):
+            validate_profile({"location": "Miami"})
 
 
 if __name__ == "__main__":

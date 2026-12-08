@@ -1,6 +1,9 @@
 import http.client
 import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from threading import Thread
 from unittest.mock import Mock, patch
 
@@ -135,9 +138,193 @@ class VoiceServerTest(unittest.TestCase):
             self.assertIn(b'"voice": "marin"', req.data)
             self.assertIn(b'"name": "search_alma_knowledge"', req.data)
             self.assertIn(b'"name": "save_pet_profile"', req.data)
-            self.assertIn(b"PERFIL DE MASCOTA COMPARTIDO", req.data)
+            self.assertIn(b"PERFIL DE MASCOTA", req.data)
             self.assertIn(OFFER, req.data)
             self.assertNotIn(b"fake-key", answer)
+
+    def test_public_page_is_origin_limited_and_does_not_expose_shared_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = {
+                "ALMA_VOICE_PUBLIC": "1",
+                "RENDER_EXTERNAL_HOSTNAME": "alma-live-voice.onrender.com",
+                "ALMA_STREAMLIT_APP_URL": "https://petsrwise-alma-aigit-gu9crsgerrr6gmfmjzgmsj.streamlit.app",
+                "ALMA_RATE_LIMIT_SALT": "s" * 40,
+                "ALMA_USAGE_DB": str(Path(directory) / "usage.sqlite3"),
+            }
+            with patch.dict(os.environ, config):
+                host = "alma-live-voice.onrender.com"
+                code, page, _ = self.request("GET", "/", Host=host)
+                self.assertEqual(code, 200)
+                self.assertIn(b'data-profile-mode="browser"', page)
+                self.assertIn(b"no se comparte con otros visitantes", page)
+                self.assertIn(config["ALMA_STREAMLIT_APP_URL"].encode(), page)
+                self.assertEqual(self.request("GET", "/profile", Host=host)[0], 404)
+                self.assertEqual(
+                    self.request(
+                        "GET", "/", Host=host, Origin="https://attacker.example"
+                    )[0],
+                    200,
+                )
+                self.assertEqual(
+                    self.request(
+                        "POST", "/knowledge-search", b'{"query":"x"}',
+                        Host=host, Origin="https://attacker.example",
+                    )[0],
+                    403,
+                )
+                options, _, headers = self.request(
+                    "OPTIONS", "/session", Host=host,
+                    Origin=f"https://{host}",
+                )
+                self.assertEqual(options, 204)
+                self.assertEqual(headers["Access-Control-Allow-Origin"], f"https://{host}")
+
+    def test_public_session_uses_browser_profile_and_server_enforces_hangup_timer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = {
+                "ALMA_VOICE_PUBLIC": "1",
+                "RENDER_EXTERNAL_HOSTNAME": "alma-live-voice.onrender.com",
+                "ALMA_STREAMLIT_APP_URL": "https://petsrwise-alma-aigit-gu9crsgerrr6gmfmjzgmsj.streamlit.app",
+                "ALMA_RATE_LIMIT_SALT": "s" * 40,
+                "ALMA_USAGE_DB": str(Path(directory) / "usage.sqlite3"),
+            }
+            response = Mock()
+            response.__enter__ = Mock(return_value=response)
+            response.__exit__ = Mock(return_value=False)
+            response.headers = {"Location": "/v1/realtime/calls/rtc_test"}
+            response.read.return_value = ANSWER
+            payload = json.dumps({
+                "sdp": OFFER.decode(),
+                "profile": {"species": "Gato", "pet_name": "Luna"},
+            }).encode()
+            with patch.dict(os.environ, config), \
+                 patch.object(server, "load_key", return_value="fake-key"), \
+                 patch.object(server, "urlopen", return_value=response) as api, \
+                 patch.object(server, "Timer") as timer, \
+                 patch.object(server, "ACTIVE_CALL_LOCK", server.BoundedSemaphore(1)), \
+                 patch.object(server, "ACTIVE_CALLS", {}), \
+                 patch.object(server, "ACTIVE_CALLS_LOCK", server.Lock()):
+                code, answer, headers = self.request(
+                    "POST", "/session", payload,
+                    Host="alma-live-voice.onrender.com",
+                    Origin="https://alma-live-voice.onrender.com",
+                    **{"Content-Type": "application/json"},
+                )
+            self.assertEqual((code, answer, headers["Content-Type"]), (200, ANSWER, "application/sdp"))
+            request = api.call_args.args[0]
+            self.assertIn(b"species: Gato", request.data)
+            self.assertIn(b"pet_name: Luna", request.data)
+            timer_args = timer.call_args.kwargs["args"]
+            self.assertEqual(timer.call_args.args, (300, server.expire_realtime_call))
+            self.assertEqual(timer_args[:2], ("rtc_test", "fake-key"))
+            self.assertRegex(timer_args[2], r"^[a-f0-9]{32}$")
+            self.assertEqual(headers["X-ALMA-Session-Token"], timer_args[2])
+            timer.return_value.start.assert_called_once()
+
+    def test_public_knowledge_search_uses_browser_profile_without_shared_storage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = {
+                "ALMA_VOICE_PUBLIC": "1",
+                "RENDER_EXTERNAL_HOSTNAME": "alma-live-voice.onrender.com",
+                "ALMA_STREAMLIT_APP_URL": "https://petsrwise-alma-aigit-gu9crsgerrr6gmfmjzgmsj.streamlit.app",
+                "ALMA_RATE_LIMIT_SALT": "s" * 40,
+                "ALMA_USAGE_DB": str(Path(directory) / "usage.sqlite3"),
+            }
+            reply = Mock(text="Respuesta breve.", sources=[])
+            request = json.dumps({
+                "query": "¿Qué dice la guía?",
+                "profile": {"species": "Gato", "pet_name": "Luna"},
+            }).encode()
+            with patch.dict(os.environ, config), \
+                 patch.object(server, "load_key", return_value="fake-key"), \
+                 patch.object(server, "load_vector_store_ids", return_value=["vs_test"]), \
+                 patch.object(server, "OpenAI"), \
+                 patch.object(server.alma_backend(), "ask_alma", return_value=reply) as ask:
+                code, body, _ = self.request(
+                    "POST", "/knowledge-search", request,
+                    Host="alma-live-voice.onrender.com",
+                    Origin="https://alma-live-voice.onrender.com",
+                    **{"Content-Type": "application/json"},
+                )
+            self.assertEqual(code, 200)
+            self.assertEqual(json.loads(body)["text"], "Respuesta breve.")
+            profile = ask.call_args.args[2]
+            self.assertEqual(profile.species, "gato")
+            self.assertEqual(profile.pet_name, "Luna")
+
+    def test_public_usage_quota_caps_sessions_and_searches_persistently(self):
+        with tempfile.TemporaryDirectory() as directory:
+            quota = server.PublicUsageQuota(Path(directory) / "usage.sqlite3", "salt")
+            now = 1_800_000_000
+            self.assertTrue(quota.consume("192.0.2.1", "session", now))
+            self.assertTrue(quota.consume("192.0.2.1", "session", now + 1))
+            self.assertTrue(quota.consume("192.0.2.1", "session", now + 2))
+            self.assertFalse(quota.consume("192.0.2.1", "session", now + 3))
+            for index in range(17):
+                self.assertTrue(quota.consume(f"192.0.2.{index + 2}", "session", now + 4 + index))
+            self.assertFalse(quota.consume("192.0.2.200", "session", now + 22))
+            for index in range(20):
+                self.assertTrue(quota.consume("192.0.2.1", "search", now + 30 + index))
+            self.assertFalse(quota.consume("192.0.2.1", "search", now + 51))
+            self.assertFalse(
+                server.PublicUsageQuota(Path(directory) / "usage.sqlite3", "salt")
+                .consume("192.0.2.1", "search", now + 52)
+            )
+
+    def test_hangup_requests_are_sent_to_the_realtime_call_endpoint(self):
+        with patch.object(server, "urlopen") as api:
+            api.return_value.__enter__.return_value = Mock()
+            server.hangup_realtime_call("rtc_test", "fake-key")
+        request = api.call_args.args[0]
+        self.assertEqual(request.full_url, f"{server.CALL_URL}/rtc_test/hangup")
+        self.assertEqual(request.get_header("Authorization"), "Bearer fake-key")
+
+    def test_public_hangup_cancels_the_server_timer(self):
+        token = "a" * 32
+        timer = Mock()
+        lock = server.BoundedSemaphore(1)
+        self.assertTrue(lock.acquire(blocking=False))
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        payload = json.dumps({"session_token": token}).encode()
+        config = {
+            "ALMA_VOICE_PUBLIC": "1",
+            "RENDER_EXTERNAL_HOSTNAME": "alma-live-voice.onrender.com",
+            "ALMA_STREAMLIT_APP_URL": "https://petsrwise-alma-aigit-gu9crsgerrr6gmfmjzgmsj.streamlit.app",
+            "ALMA_RATE_LIMIT_SALT": "s" * 40,
+            "ALMA_USAGE_DB": "/var/data/unused.sqlite3",
+        }
+        with patch.dict(os.environ, config), \
+             patch.object(server, "ACTIVE_CALL_LOCK", lock), \
+             patch.object(server, "ACTIVE_CALLS", {token: ("rtc_test", timer)}), \
+             patch.object(server, "ACTIVE_CALLS_LOCK", server.Lock()), \
+             patch.object(server, "load_key", return_value="fake-key"), \
+             patch.object(server, "urlopen", return_value=response) as api:
+            code, body, _ = self.request(
+                "POST", "/hangup", payload,
+                Host="alma-live-voice.onrender.com",
+                Origin="https://alma-live-voice.onrender.com",
+                **{"Content-Type": "application/json"},
+            )
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body), {"status": "closed"})
+        timer.cancel.assert_called_once()
+        self.assertEqual(
+            api.call_args.args[0].full_url,
+            f"{server.CALL_URL}/rtc_test/hangup",
+        )
+        self.assertTrue(lock.acquire(blocking=False))
+
+    def test_call_id_requires_openai_realtime_location(self):
+        self.assertEqual(
+            server.realtime_call_id("/v1/realtime/calls/rtc_valid-123"),
+            "rtc_valid-123",
+        )
+        self.assertIsNone(
+            server.realtime_call_id("https://attacker.example/v1/realtime/calls/id")
+        )
+        self.assertIsNone(server.realtime_call_id("/v1/realtime/calls/id/hangup"))
 
 
 if __name__ == "__main__":

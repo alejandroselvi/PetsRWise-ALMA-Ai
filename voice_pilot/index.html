@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/style.css">
 <script src="/voice.js" defer></script>
 </head>
-<body data-call-state="idle">
+<body data-call-state="idle" data-profile-mode="__PROFILE_MODE__" data-max-call-seconds="__MAX_CALL_SECONDS__">
 <main class="call-screen">
   <div class="topline"><span class="secure-dot" aria-hidden="true"></span>PETSRWISE · LLAMADA DE PRUEBA</div>
   <section class="caller" aria-label="Llamada con Alma">
@@ -51,12 +51,12 @@
       <button id="profile-next" type="button">Guardar y continuar</button>
     </div>
     <p id="profile-status" class="profile-status" role="status" aria-live="polite"></p>
-    <p class="profile-privacy">Perfil ficticio compartido localmente entre el chat y esta prueba de voz.</p>
+    <p id="profile-privacy" class="profile-privacy">__PROFILE_PRIVACY__</p>
   </section>
 
   <p class="notice">Usa solo escenarios ficticios. La llamada consulta los vector stores configurados, pero no comparte el historial del chat. El audio se envía a OpenAI; los documentos clínicos pueden ser borradores y no sustituyen a un veterinario.</p>
-  <a id="handoff" href="http://localhost:8501">Volver a Alma y buscar un veterinario</a>
-  <p class="small">El enlace vuelve al chat local; no llama ni transfiere a una clínica.</p>
+  <a id="handoff" href="__ALMA_HOME_URL__">Volver a Alma y buscar un veterinario</a>
+  <p class="small">El enlace vuelve al chat de ALMA; no llama ni transfiere a una clínica.</p>
   <audio id="audio" autoplay playsinline></audio>
   <button id="play" class="play-audio" type="button" hidden>Activar sonido</button>
 </main>

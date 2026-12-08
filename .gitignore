@@ -7,3 +7,6 @@ __pycache__/
 .streamlit/pet_profile.sqlite3
 .streamlit/pet_profile.sqlite3-shm
 .streamlit/pet_profile.sqlite3-wal
+.streamlit/voice_usage.sqlite3
+.streamlit/voice_usage.sqlite3-shm
+.streamlit/voice_usage.sqlite3-wal
