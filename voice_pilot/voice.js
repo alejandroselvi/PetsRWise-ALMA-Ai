@@ -22,18 +22,18 @@ const profileStorageKey = "alma-live-pet-profile-v1";
 const maxCallSeconds = Number(document.body.dataset.maxCallSeconds) || 300;
 let active = null;
 const defaultPetProfile = {
-  species: "Perro",
-  pet_name: "Max",
-  breed: "Criollo / Mestizo",
-  age: 3,
-  sex: "Hembra",
+  species: "",
+  pet_name: "",
+  breed: "",
+  age: null,
+  sex: "",
 };
 let petProfile = {...defaultPetProfile};
 let profileStep = 0;
 const profileFields = [
   {key: "species", question: "¿Qué especie es tu mascota?", type: "select",
-    options: ["Perro", "Gato", "Caballo", "Bovino", "Oveja", "Cabra", "Cerdo", "Conejo", "Ave", "Reptil"]},
-  {key: "pet_name", question: "¿Qué nombre ficticio quieres usar?", type: "text"},
+    options: ["", "Perro", "Gato", "Caballo", "Bovino", "Oveja", "Cabra", "Cerdo", "Conejo", "Ave", "Reptil"]},
+  {key: "pet_name", question: "¿Cómo se llama tu mascota?", type: "text"},
   {key: "breed", question: "¿Sabes qué raza o tipo es?", type: "text"},
   {key: "age", question: "¿Qué edad aproximada tiene, en años?", type: "number"},
   {key: "sex", question: "¿Cuál es el sexo de tu mascota?", type: "select",
@@ -87,7 +87,7 @@ function renderProfileQuestion() {
     options.forEach((value) => {
       const option = document.createElement("option");
       option.value = value;
-      option.textContent = value;
+      option.textContent = value || "Selecciona una especie";
       control.append(option);
     });
   } else {
@@ -115,7 +115,7 @@ async function loadPetProfile() {
         ? {...defaultPetProfile, ...validateProfileUpdates(JSON.parse(saved))}
         : {...defaultPetProfile};
       profilePrivacy.textContent =
-        "El perfil se guarda solo en este navegador; no se comparte con otros visitantes.";
+        "El perfil se conserva en este navegador y se envía a OpenAI para dar contexto; no se comparte con otros visitantes ni se sincroniza con el chat.";
     } catch (error) {
       petProfile = {...defaultPetProfile};
       profileStatus.textContent = error.message || "No se pudo cargar el perfil del navegador.";
@@ -148,8 +148,12 @@ function advanceProfile() {
 async function saveProfileAnswer() {
   const field = profileFields[profileStep];
   const answer = document.querySelector("#profile-answer");
-  const value = field.type === "number" ? Number(answer.value) : answer.value.trim();
-  if (field.type === "number" && (!Number.isFinite(value) || value < 0 || value > 100)) {
+  const rawValue = answer.value.trim();
+  const value = field.type === "number"
+    ? rawValue === "" ? null : Number(rawValue)
+    : rawValue;
+  if (field.type === "number" && value !== null &&
+      (!Number.isFinite(value) || value < 0 || value > 100)) {
     profileStatus.textContent = "La edad debe estar entre 0 y 100 años.";
     return;
   }

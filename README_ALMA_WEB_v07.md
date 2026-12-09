@@ -1,13 +1,13 @@
 # ALMA Web v0.7 — Diseño PetsRWise
 
-**Estado:** demostración interna de desarrollo, solo mascotas y casos ficticios. Los archivos de conocimiento veterinario existentes no han sido aprobados clínicamente. ALMA no es un veterinario ni ofrece diagnóstico, prescripciones o confirmación de citas.
+**Estado:** prototipo de orientación animal con IA para consultas sobre mascotas reales. Los archivos de conocimiento veterinario existentes pueden incluir borradores no aprobados clínicamente. ALMA no es veterinaria ni ofrece diagnóstico, prescripciones, tratamientos ni confirmación de citas.
 
 ## Qué cambió
 
 - Experiencia inspirada en el mockup aprobado: identidad rosa/blanco, logo oficial original de PetsRWise, menú lateral, cabecera ALMA, avatar ilustrativo y botones de acción rápida.
-- Panel derecho: especie, mascota ficticia, ubicación escrita manualmente, idioma/voz, velocidad por defecto 1.20×, biblioteca y alertas.
-- Antes de habilitar el chat, el perfil interactivo solicita especie y nombre ficticio; raza, edad y sexo pueden omitirse. El perfil se comparte localmente entre el chat y el piloto de voz.
-- Conversación con memoria de sesión a través de Responses API. Recuperación de múltiples Vector Stores y búsqueda web mediante el backend actual.
+- Panel derecho: especie, mascota, ubicación escrita manualmente, idioma/voz, velocidad por defecto 1.20×, biblioteca y alertas.
+- Antes de habilitar el chat, el perfil interactivo solicita especie y nombre de la mascota; raza, edad y sexo pueden omitirse. El perfil se comparte localmente entre el chat y el piloto de voz.
+- Conversación con memoria de sesión a través de Responses API. Recuperación de múltiples Vector Stores y búsqueda web mediante el backend actual. Las afirmaciones sobre servicios y funciones de PetsRWise deben basarse en fuentes configuradas; si no hay una fuente, ALMA indica que no puede confirmarlas.
 - Búsqueda de clínicas en pantalla propia; **resultados web no verificados**, sin reservas ni ubicación GPS.
 - Micrófono opcional y síntesis de voz por turnos en español latinoamericano e inglés estadounidense.
 - Botón «Nueva conversación». Pantallas de explicación y avisos de uso interno.
@@ -63,14 +63,14 @@ También se admite el formato anterior `ALMA_VECTOR_STORE_ID=vs_unico`.
 
 ## Prueba rápida
 
-1. Entra en **Hablar con ALMA** y haz una pregunta ficticia sobre cuidado animal. Verifica la respuesta y expande «Fuentes consultadas».
+1. Entra en **Hablar con ALMA** y pregunta algo sobre cuidado animal que esté cubierto por la biblioteca. Verifica la respuesta y expande «Fuentes consultadas».
 2. Selecciona **Buscar veterinario**, escribe una ciudad (por ejemplo, Miami) y comprueba que haya enlaces reales cuando el motor encuentra resultados.
 3. Activa la voz en el panel derecho; haz clic en **Probar voz** (requiere OpenAI API y puede generar costes).
 4. Cambia entre **Español** e **English**. Cambiar el perfil reinicia la conversación para evitar mezclar especies/casos.
 
 ## Piloto de voz en vivo
 
-El piloto vive en `voice_pilot/`, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`) y no comparte el historial del chat. Las búsquedas usan la biblioteca clínica en borrador y no hacen búsqueda web. Usa solo escenarios ficticios; el audio y las consultas de conocimiento se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar e interrumpir a ALMA, y libera el micrófono al terminar o ante un error.
+El piloto vive en `voice_pilot/` y ofrece orientación veterinaria general con IA para consultas reales sobre mascotas. Para preguntas de salud animal o sobre PetsRWise, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`); no accede al historial del chat ni hace búsqueda web. ALMA no es veterinaria y no diagnostica, prescribe, calcula dosis, recomienda tratamientos ni evalúa gravedad. Los documentos clínicos pueden ser borradores no aprobados. El audio, las consultas y el perfil se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar e interrumpir a ALMA, y libera el micrófono al terminar o ante un error.
 
 ### Prueba local
 
@@ -104,7 +104,7 @@ La app de Streamlit Cloud no puede usar el servidor local de tu Mac. `localhost`
 
 4. Reinicia/redeploy la app de Streamlit Cloud. El botón abre el backend de Render. No configures `ALMA_LOCAL_LIVE_VOICE=1` en Cloud.
 
-El piloto alojado es anónimo y público, pero el servidor limita las sesiones a 5 minutos (terminación también solicitada al API de Realtime), 3 sesiones por IP por hora y 20 sesiones globales por día. Las búsquedas de biblioteca tienen límites independientes de 20 por IP/hora y 100 globales/día. Los contadores se guardan en el disco persistente y solo guardan un HMAC de la IP, no la IP original. El perfil de voz se conserva únicamente en el navegador de cada visitante y **no se sincroniza** con el chat ni con otros visitantes. La clave de OpenAI permanece en los secretos del backend.
+El piloto alojado es anónimo y público, pero el servidor limita las sesiones a 5 minutos (terminación también solicitada al API de Realtime), 3 sesiones por IP por hora y 20 sesiones globales por día. Las búsquedas de biblioteca tienen límites independientes de 20 por IP/hora y 100 globales/día. Los contadores se guardan en el disco persistente y solo guardan un HMAC de la IP, no la IP original. El perfil de voz se conserva en el navegador de cada visitante y **no se sincroniza** con el chat ni con otros visitantes; sí se envía a OpenAI para dar contexto a la respuesta. La clave de OpenAI permanece en los secretos del backend.
 
 Estos límites reducen el abuso, pero no equivalen a un presupuesto monetario fijo; configura también alertas de uso en el proyecto de OpenAI.
 

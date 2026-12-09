@@ -60,7 +60,9 @@ class VoiceServerTest(unittest.TestCase):
     def test_page_and_private_files(self):
         code, page, headers = self.request("GET", "/")
         self.assertEqual(code, 200)
-        self.assertIn(b"LLAMADA DE PRUEBA", page)
+        self.assertIn(b"ORIENTACI\xc3\x93N VETERINARIA", page)
+        self.assertIn("Asistente virtual de orientación veterinaria".encode(), page)
+        self.assertNotIn(b"escenarios ficticios", page)
         self.assertIn(b"Llamar a Alma", page)
         avatar_code, avatar, _ = self.request("GET", "/alma-avatar.png")
         self.assertEqual(avatar_code, 200)
@@ -139,6 +141,10 @@ class VoiceServerTest(unittest.TestCase):
             self.assertIn(b'"name": "search_alma_knowledge"', req.data)
             self.assertIn(b'"name": "save_pet_profile"', req.data)
             self.assertIn(b"PERFIL DE MASCOTA", req.data)
+            self.assertIn(b"asistente virtual de orientaci\\u00f3n veterinaria", req.data)
+            self.assertIn(b"consulta search_alma_knowledge antes de", req.data)
+            self.assertIn(b"precios, disponibilidad", req.data)
+            self.assertNotIn(b"escenarios ficticios", req.data)
             self.assertIn(OFFER, req.data)
             self.assertNotIn(b"fake-key", answer)
 
@@ -157,6 +163,7 @@ class VoiceServerTest(unittest.TestCase):
                 self.assertEqual(code, 200)
                 self.assertIn(b'data-profile-mode="browser"', page)
                 self.assertIn(b"no se comparte con otros visitantes", page)
+                self.assertIn(b"se env\xc3\xada a OpenAI", page)
                 self.assertIn(config["ALMA_STREAMLIT_APP_URL"].encode(), page)
                 self.assertEqual(self.request("GET", "/profile", Host=host)[0], 404)
                 self.assertEqual(

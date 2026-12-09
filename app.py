@@ -1,6 +1,6 @@
-"""ALMA Web v0.7 — PetsRWise branded UX.
+"""ALMA Web v0.7 — PetsRWise AI assistant for animal wellness information.
 
-INTERNAL DEMO ONLY: fictional pets/scenarios, no clinical decisions, no live vet calls.
+ALMA is not a veterinarian and does not provide diagnoses or direct vet calls.
 Keeps the user's working terminal alma_chat.py and .env untouched.
 """
 from __future__ import annotations
@@ -143,7 +143,7 @@ PROFILE_WIDGET_KEYS = {
 }
 PROFILE_QUESTIONS = {
     "species": ("¿Qué especie es tu mascota?", "What species is your pet?"),
-    "pet_name": ("¿Qué nombre ficticio quieres usar?", "What fictional name should we use?"),
+    "pet_name": ("¿Cómo se llama tu mascota?", "What is your pet's name?"),
     "breed": ("¿Sabes qué raza o tipo es?", "Do you know the breed or type?"),
     "age": ("¿Qué edad aproximada tiene, en años?", "About how old is your pet, in years?"),
     "sex": ("¿Cuál es el sexo de tu mascota?", "What is your pet's sex?"),
@@ -231,15 +231,15 @@ def render_profile_wizard(language: str) -> None:
         if not shared_profile_complete:
             st.caption(
                 tr(
-                    "Para comenzar son obligatorios la especie y el nombre ficticio. Puedes omitir raza, edad y sexo.",
-                    "Species and a fictional name are required to begin. Breed, age and sex are optional.",
+                    "Para comenzar son obligatorios la especie y el nombre de tu mascota. Puedes omitir raza, edad y sexo.",
+                    "Your pet's species and name are required to begin. Breed, age and sex are optional.",
                     language,
                 )
             )
         else:
             st.caption(
-                tr("Puedes omitir cualquier pregunta; usa solo datos ficticios.",
-                   "You can skip any question; use fictional details only.", language)
+                tr("Puedes omitir cualquier pregunta y usar los datos reales de tu mascota.",
+                   "You can skip any question and use your pet's actual details.", language)
             )
         back_col, skip_col, next_col = st.columns(3)
         with back_col:
@@ -282,7 +282,7 @@ def render_profile_wizard(language: str) -> None:
                     st.warning(tr("Selecciona la especie para continuar.", "Select a species to continue.", language))
                     return
                 if field == "pet_name" and not value.strip():
-                    st.warning(tr("Escribe un nombre ficticio para continuar.", "Enter a fictional name to continue.", language))
+                    st.warning(tr("Escribe el nombre de tu mascota para continuar.", "Enter your pet's name to continue.", language))
                     return
                 if field == "age" and st.session_state.pet_wizard_age_unknown:
                     value = None
@@ -309,7 +309,7 @@ st.set_page_config(
     page_icon=Image.open(ICON),
     layout="wide",
     initial_sidebar_state="collapsed",
-    menu_items={"About": "ALMA / PetsRWise — prototipo interno con casos ficticios."},
+    menu_items={"About": "ALMA / PetsRWise — asistente de IA para orientación general; no sustituye atención veterinaria."},
 )
 
 wordmark_font = base64.b64encode((ASSETS / "HeyComic.otf").read_bytes()).decode("ascii")
@@ -531,8 +531,8 @@ with st.sidebar:
         st.session_state.previous_response_id = None
         st.session_state.locator_reply = None
         st.rerun()
-    st.caption(tr("🔒 Demostración interna. Usa solamente animales y situaciones ficticias.",
-                  "🔒 Internal prototype. Use fictional animals and scenarios only.", language))
+    st.caption(tr("ALMA es una asistente de IA para orientación general; no sustituye a una veterinaria. Ante una posible urgencia, contacta ahora a un servicio veterinario de urgencias.",
+                  "ALMA is an AI assistant for general guidance, not a substitute for a veterinarian. For a possible emergency, contact an emergency veterinarian now.", language))
     st.caption("© PetsRWise · ALMA Web v0.7")
 
     if st.button(
@@ -555,7 +555,7 @@ with st.sidebar:
         mobile_species = st.selectbox(tr("Especie", "Species", language), profile_species_options,
                                       format_func=lambda s: s if language == "Español" else SPECIES_CHOICES.get(s, s),
                                       key="mobile_species")
-        mobile_pet_name = st.text_input(tr("Nombre ficticio", "Fictional pet name", language), max_chars=50, key="mobile_pet_name")
+        mobile_pet_name = st.text_input(tr("Nombre de la mascota", "Pet name", language), max_chars=50, key="mobile_pet_name")
         mobile_breeds = {
             "Perro": ["Criollo / Mestizo", "Golden Retriever", "Labrador Retriever", "Pastor Alemán", "Bulldog", "Otra / No sé"],
             "Gato": ["Criollo / Mestizo", "Persa", "Siamés", "Maine Coon", "Ragdoll", "Otra / No sé"],
@@ -700,8 +700,8 @@ with st.container(key="alma_main_content"):
         with st.container(border=True):
             st.subheader(tr("Antes de empezar, conozcamos a tu mascota", "First, let's get to know your pet", language))
             st.write(tr(
-                "Completa la especie y un nombre ficticio para habilitar el chat. Raza, edad y sexo son opcionales; puedes indicar que no los sabes.",
-                "Enter the species and a fictional name to unlock the chat. Breed, age and sex are optional; you can mark them as unknown.",
+                "Completa la especie y el nombre de tu mascota para habilitar el chat. Raza, edad y sexo son opcionales; puedes indicar que no los sabes.",
+                "Enter your pet's species and name to unlock the chat. Breed, age and sex are optional; you can mark them as unknown.",
                 language,
             ))
             render_profile_wizard(language)

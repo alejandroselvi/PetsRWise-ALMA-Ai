@@ -85,7 +85,7 @@ def mark_shared_profile_complete(path: Path | None = None) -> None:
         ).fetchone()
         current = DEFAULT_PROFILE.copy() if row is None else json.loads(row[0])
         if not str(current.get("species", "")).strip() or not str(current.get("pet_name", "")).strip():
-            raise ValueError("La especie y el nombre ficticio son obligatorios.")
+            raise ValueError("La especie y el nombre de la mascota son obligatorios.")
         if row is None:
             connection.execute(
                 """INSERT INTO shared_pet_profile

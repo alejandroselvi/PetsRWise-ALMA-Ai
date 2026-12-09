@@ -194,13 +194,14 @@ test("public voice profile stays in this browser and is sent with session setup"
   const b=browser({profileMode:"browser"});
   await new Promise((resolve)=>setTimeout(resolve,0));
   assert.equal(b.profilePrivacy.textContent,
-    "El perfil se guarda solo en este navegador; no se comparte con otros visitantes.");
+    "El perfil se conserva en este navegador y se envía a OpenAI para dar contexto; no se comparte con otros visitantes ni se sincroniza con el chat.");
   assert.equal(b.requests.length,0);
   const species = b.profileAnswerWrap.children[0];
-  assert.equal(species.value,"Perro");
+  assert.equal(species.value,"");
+  species.value = "Gato";
   await vm.runInContext("saveProfileAnswer()",b.sandbox);
   const saved = JSON.parse(b.storage.get("alma-live-pet-profile-v1"));
-  assert.equal(saved.species,"Perro");
+  assert.equal(saved.species,"Gato");
   assert.equal(b.profileAnswerWrap.children[0].name,"pet_name");
 
   await vm.runInContext("setup()",b.sandbox);
@@ -211,6 +212,16 @@ test("public voice profile stays in this browser and is sent with session setup"
     profile:saved,
   });
   b.stop.dispatchEvent(new Event("click"));
+});
+
+test("public voice leaves an omitted age unset instead of assuming zero",async()=>{
+  const b=browser({profileMode:"browser"});
+  await new Promise((resolve)=>setTimeout(resolve,0));
+  await vm.runInContext("profileStep = 3; renderProfileQuestion();",b.sandbox);
+  assert.equal(b.profileAnswerWrap.children[0].value,"");
+  await vm.runInContext("saveProfileAnswer()",b.sandbox);
+  const saved = JSON.parse(b.storage.get("alma-live-pet-profile-v1"));
+  assert.equal(saved.age,null);
 });
 
 test("public voice tool profile updates do not write to the shared server profile",async()=>{

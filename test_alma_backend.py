@@ -59,7 +59,13 @@ class AlmaBackendTests(unittest.TestCase):
 
     def test_unknown_pet_age_is_not_presented_as_zero_years(self):
         instructions = instructions_for(AlmaProfile(age=None))
-        self.assertIn('Fictional age in years: not provided', instructions)
+        self.assertIn('Pet age in years: not provided', instructions)
+
+    def test_petsrwise_facts_require_configured_source(self):
+        instructions = ' '.join(instructions_for(AlmaProfile()).split())
+        self.assertIn('For factual questions about PetsRWise itself', instructions)
+        self.assertIn('ALWAYS consult the configured vector stores with file_search', instructions)
+        self.assertIn('do not guess, fill gaps, or claim a feature or partnership', instructions)
 
     def test_emergency_referral_skips_api_and_tools(self):
         prompts = ["Tiene dificultad para respirar", "Se desplomó", "Tiene convulsiones",
