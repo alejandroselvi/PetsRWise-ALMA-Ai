@@ -3,7 +3,7 @@ const {test} = require("node:test");
 const {readFileSync} = require("node:fs");
 const vm = require("node:vm");
 
-function browser({micError, sessionError, knowledgeResult, profileMode, savedProfile} = {}) {
+function browser({micError, sessionError, knowledgeResult, clinicResult, profileMode, savedProfile} = {}) {
   const el = () => Object.assign(new EventTarget(), {
     textContent:"",
     disabled:false,
@@ -87,6 +87,17 @@ function browser({micError, sessionError, knowledgeResult, profileMode, savedPro
           json:async()=>knowledgeResult || {text:"Respuesta de la biblioteca.",sources:[]},
         };
       }
+      if(path==="/clinic-search") {
+        return {
+          ok:!clinicResult?.error,
+          json:async()=>clinicResult || {
+            text:"No pude verificar reseñas de Google Maps.",
+            sources:[],
+            google_maps_source_available:false,
+            radius_miles:5,
+          },
+        };
+      }
       if(path==="/hangup") {
         return {ok:true,json:async()=>({status:"closed"})};
       }
@@ -156,6 +167,41 @@ test("routes Realtime knowledge calls to the local vector search endpoint",async
   assert.match(output.item.output,/Respuesta sustentada/);
   assert.ok(b.sent.filter((item)=>item.type==="response.create").length >= 2);
   assert.match(b.activity.textContent,/1 fuente/);
+  b.stop.dispatchEvent(new Event("click"));
+});
+
+test("routes spoken clinic searches and reports Google Maps source presence",async()=>{
+  const b=browser({profileMode:"browser",clinicResult:{
+    text:"Google Maps muestra reseñas para la Clínica Norte.",
+    sources:[{title:"Google Maps",url:"https://www.google.com/maps/place/clinic"}],
+    google_maps_source_available:true,
+    radius_miles:5,
+  }});
+  await vm.runInContext("setup()",b.sandbox);
+  b.channel.dispatchEvent(new MessageEvent("message",{data:JSON.stringify({
+    type:"response.function_call_arguments.done",
+    name:"search_veterinary_clinics",
+    call_id:"clinic-call-1",
+    arguments:JSON.stringify({location_type:"zip",location:"33139"}),
+  })}));
+  await new Promise((resolve)=>setTimeout(resolve,0));
+  const search = b.requests.find((item)=>item.path==="/clinic-search");
+  assert.ok(search);
+  assert.deepEqual(JSON.parse(search.options.body),{
+    location_type:"zip",
+    location:"33139",
+    profile:{
+      species:"",
+      pet_name:"",
+      breed:"",
+      age:null,
+      sex:"",
+    },
+  });
+  const output = b.sent.find((item)=>item.type==="conversation.item.create");
+  assert.equal(output.item.call_id,"clinic-call-1");
+  assert.match(output.item.output,/google_maps_source_available/);
+  assert.match(b.activity.textContent,/radio objetivo 5 mi/);
   b.stop.dispatchEvent(new Event("click"));
 });
 

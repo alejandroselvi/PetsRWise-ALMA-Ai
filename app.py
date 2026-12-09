@@ -873,7 +873,7 @@ with st.container(key="alma_main_content"):
             elif not os.getenv("OPENAI_API_KEY"):
                 st.warning(tr("Primero configura tu API key.", "Configure your API key first.",language))
             else:
-                query = (f"INTERNAL FICTIONAL VET LOCATOR TEST. Search web for up to three real veterinary facilities "
+                query = (f"Search web for up to three real veterinary facilities "
                          f"for {search_species} in {search_city}, {search_state}, {search_country}; care type: {service}. "
                          "Only include results with sources. Provide grounded address and URL. Do not invent services, hours, "
                          "availability, phone numbers, partnerships or bookings. Recommend contacting clinics to confirm "

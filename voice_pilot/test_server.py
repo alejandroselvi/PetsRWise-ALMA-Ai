@@ -50,6 +50,13 @@ class VoiceServerTest(unittest.TestCase):
         }
         return self.request("POST", "/knowledge-search", data, **(defaults | headers))
 
+    def clinic_search(self, data, **headers):
+        defaults = {
+            "Content-Type": "application/json",
+            "Origin": f"{ORIGIN}:{server.PORT}",
+        }
+        return self.request("POST", "/clinic-search", data, **(defaults | headers))
+
     def update_profile(self, data, **headers):
         defaults = {
             "Content-Type": "application/json",
@@ -139,11 +146,15 @@ class VoiceServerTest(unittest.TestCase):
             self.assertIn(b'"interrupt_response": true', req.data)
             self.assertIn(b'"voice": "marin"', req.data)
             self.assertIn(b'"name": "search_alma_knowledge"', req.data)
+            self.assertIn(b'"name": "search_veterinary_clinics"', req.data)
             self.assertIn(b'"name": "save_pet_profile"', req.data)
             self.assertIn(b"PERFIL DE MASCOTA", req.data)
             self.assertIn(b"asistente virtual de orientaci\\u00f3n veterinaria", req.data)
             self.assertIn(b"consulta search_alma_knowledge antes de", req.data)
             self.assertIn(b"precios, disponibilidad", req.data)
+            self.assertIn(b"Google Maps", req.data)
+            self.assertIn(b"5 millas para ZIP", req.data)
+            self.assertIn(b"10 millas", req.data)
             self.assertNotIn(b"escenarios ficticios", req.data)
             self.assertIn(OFFER, req.data)
             self.assertNotIn(b"fake-key", answer)
@@ -175,6 +186,13 @@ class VoiceServerTest(unittest.TestCase):
                 self.assertEqual(
                     self.request(
                         "POST", "/knowledge-search", b'{"query":"x"}',
+                        Host=host, Origin="https://attacker.example",
+                    )[0],
+                    403,
+                )
+                self.assertEqual(
+                    self.request(
+                        "POST", "/clinic-search", b'{"location_type":"zip","location":"33139"}',
                         Host=host, Origin="https://attacker.example",
                     )[0],
                     403,
@@ -258,6 +276,68 @@ class VoiceServerTest(unittest.TestCase):
             profile = ask.call_args.args[2]
             self.assertEqual(profile.species, "gato")
             self.assertEqual(profile.pet_name, "Luna")
+
+    def test_clinic_search_uses_web_search_with_zip_and_city_radii(self):
+        reply = Mock(
+            text="Google Maps muestra reseñas para la Clínica Norte.",
+            sources=[{
+                "type": "web",
+                "title": "Google Maps",
+                "url": "https://www.google.com/maps/place/clinic",
+            }],
+        )
+        with patch.object(server, "load_key", return_value="fake-key"), \
+             patch.object(server, "load_shared_profile", return_value=({
+                 "species": "Perro", "pet_name": "Max", "breed": "", "age": None, "sex": "",
+             }, 1)), \
+             patch.object(server, "OpenAI"), \
+             patch.object(server.alma_backend(), "ask_alma", side_effect=[reply, reply]) as ask:
+            for location_type, location, radius in (
+                ("zip", "33139", 5),
+                ("city", "Miami, Florida, Estados Unidos", 10),
+            ):
+                code, body, _ = self.clinic_search(json.dumps({
+                    "location_type": location_type,
+                    "location": location,
+                }).encode())
+                self.assertEqual(code, 200)
+                result = json.loads(body)
+                self.assertTrue(result["google_maps_source_available"])
+                self.assertEqual(result["radius_miles"], radius)
+                self.assertIn("Google Maps", result["text"])
+        self.assertIn("5 millas", ask.call_args_list[0].args[1])
+        self.assertIn("10 millas", ask.call_args_list[1].args[1])
+        for call in ask.call_args_list:
+            self.assertEqual(call.args[3], [])
+            self.assertIs(call.kwargs["use_web_search"], True)
+            self.assertEqual(call.args[2].species, "perro")
+
+    def test_clinic_search_validates_zip_and_does_not_claim_unverified_google_reviews(self):
+        with patch.object(server, "load_key", return_value="fake-key"), \
+             patch.object(server, "OpenAI") as client:
+            self.assertEqual(
+                self.clinic_search(b'{"location_type":"zip","location":"1234"}')[0],
+                400,
+            )
+            client.assert_not_called()
+        reply = Mock(
+            text="Found a clinic on Yelp.",
+            sources=[{"type": "web", "title": "Yelp", "url": "https://www.yelp.com/clinic"}],
+        )
+        with patch.object(server, "load_key", return_value="fake-key"), \
+             patch.object(server, "load_shared_profile", return_value=({
+                 "species": "", "pet_name": "", "breed": "", "age": None, "sex": "",
+             }, 1)), \
+             patch.object(server, "OpenAI"), \
+             patch.object(server.alma_backend(), "ask_alma", return_value=reply):
+            code, body, _ = self.clinic_search(
+                b'{"location_type":"city","location":"Miami, Florida, Estados Unidos"}'
+            )
+        self.assertEqual(code, 200)
+        result = json.loads(body)
+        self.assertFalse(result["google_maps_source_available"])
+        self.assertNotIn("Yelp", result["text"])
+        self.assertIn("No pude verificar reseñas de Google Maps", result["text"])
 
     def test_public_usage_quota_caps_sessions_and_searches_persistently(self):
         with tempfile.TemporaryDirectory() as directory:

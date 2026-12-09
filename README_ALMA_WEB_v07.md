@@ -70,7 +70,9 @@ También se admite el formato anterior `ALMA_VECTOR_STORE_ID=vs_unico`.
 
 ## Piloto de voz en vivo
 
-El piloto vive en `voice_pilot/` y ofrece orientación veterinaria general con IA para consultas reales sobre mascotas. Para preguntas de salud animal o sobre PetsRWise, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`); no accede al historial del chat ni hace búsqueda web. ALMA no es veterinaria y no diagnostica, prescribe, calcula dosis, recomienda tratamientos ni evalúa gravedad. Los documentos clínicos pueden ser borradores no aprobados. El audio, las consultas y el perfil se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar e interrumpir a ALMA, y libera el micrófono al terminar o ante un error.
+El piloto vive en `voice_pilot/` y ofrece orientación veterinaria general con IA para consultas reales sobre mascotas. Para preguntas de salud animal o sobre PetsRWise, consulta del lado del servidor los vector stores configurados en `ALMA_VECTOR_STORE_IDS` (o `ALMA_VECTOR_STORE_ID`); no accede al historial del chat. Si se solicitan clínicas, puede buscar en la web y leer recomendaciones breves en voz alta. Para ZIP de EE. UU. usa un radio objetivo de 5 millas; para ciudad, 10 millas. Los ratings y reseñas solo se presentan como verificados cuando hay una fuente directa de Google Maps que los respalde. La búsqueda web de OpenAI no garantiza que encuentre reseñas de Google ni que el radio o las distancias sean exactos; confirma los datos con la clínica.
+
+ALMA no es veterinaria y no diagnostica, prescribe, calcula dosis, recomienda tratamientos ni evalúa gravedad. Los documentos clínicos pueden ser borradores no aprobados. El audio, las consultas, las ubicaciones solicitadas y el perfil se envían a OpenAI y pueden generar costes. La interfaz representa una llamada telefónica, permite silenciar e interrumpir a ALMA, y libera el micrófono al terminar o ante un error.
 
 ### Prueba local
 
@@ -104,7 +106,7 @@ La app de Streamlit Cloud no puede usar el servidor local de tu Mac. `localhost`
 
 4. Reinicia/redeploy la app de Streamlit Cloud. El botón abre el backend de Render. No configures `ALMA_LOCAL_LIVE_VOICE=1` en Cloud.
 
-El piloto alojado es anónimo y público, pero el servidor limita las sesiones a 5 minutos (terminación también solicitada al API de Realtime), 3 sesiones por IP por hora y 20 sesiones globales por día. Las búsquedas de biblioteca tienen límites independientes de 20 por IP/hora y 100 globales/día. Los contadores se guardan en el disco persistente y solo guardan un HMAC de la IP, no la IP original. El perfil de voz se conserva en el navegador de cada visitante y **no se sincroniza** con el chat ni con otros visitantes; sí se envía a OpenAI para dar contexto a la respuesta. La clave de OpenAI permanece en los secretos del backend.
+El piloto alojado es anónimo y público, pero el servidor limita las sesiones a 5 minutos (terminación también solicitada al API de Realtime), 3 sesiones por IP por hora y 20 sesiones globales por día. Las búsquedas de biblioteca y de clínicas comparten límites de 20 por IP/hora y 100 globales/día. Los contadores se guardan en el disco persistente y solo guardan un HMAC de la IP, no la IP original. El perfil de voz se conserva en el navegador de cada visitante y **no se sincroniza** con el chat ni con otros visitantes; sí se envía a OpenAI para dar contexto a la respuesta. La clave de OpenAI permanece en los secretos del backend.
 
 Estos límites reducen el abuso, pero no equivalen a un presupuesto monetario fijo; configura también alertas de uso en el proyecto de OpenAI.
 

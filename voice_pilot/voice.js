@@ -274,6 +274,52 @@ async function respondToKnowledgeCall(call, event) {
   call.channel.send(JSON.stringify({type: "response.create"}));
 }
 
+async function respondToClinicCall(call, event) {
+  if (!event.call_id || active !== call) return;
+  let output;
+  try {
+    const args = JSON.parse(event.arguments || "{}");
+    if (
+      !["zip", "city"].includes(args.location_type) ||
+      typeof args.location !== "string" ||
+      !args.location.trim()
+    ) {
+      throw new Error("Indica un ZIP o una ciudad para buscar clínicas.");
+    }
+    activity.textContent = "Buscando clínicas y reseñas disponibles…";
+    const response = await fetch("/clinic-search", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        location_type: args.location_type,
+        location: args.location,
+        ...(profileMode === "browser" ? {profile: petProfile} : {}),
+      }),
+      signal: call.controller.signal,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "No se pudo buscar clínicas.");
+    output = result;
+    activity.textContent = result.google_maps_source_available
+      ? `Búsqueda web · radio objetivo ${result.radius_miles} mi · fuente de Google Maps`
+      : "Búsqueda web · no se verificaron reseñas de Google Maps";
+  } catch (error) {
+    if (active !== call) return;
+    output = {error: error.message || "No se pudo buscar clínicas."};
+    activity.textContent = "No se pudo completar la búsqueda de clínicas";
+  }
+  if (active !== call || call.channel?.readyState !== "open") return;
+  call.channel.send(JSON.stringify({
+    type: "conversation.item.create",
+    item: {
+      type: "function_call_output",
+      call_id: event.call_id,
+      output: JSON.stringify(output),
+    },
+  }));
+  call.channel.send(JSON.stringify({type: "response.create"}));
+}
+
 async function respondToProfileSave(call, event) {
   if (!event.call_id || active !== call) return;
   let output;
@@ -397,6 +443,13 @@ async function setup() {
       ) {
         respondToKnowledgeCall(call, event).catch(() => {
           if (active === call) end("No se pudo completar la búsqueda de ALMA.");
+        });
+      } else if (
+        event.type === "response.function_call_arguments.done" &&
+        event.name === "search_veterinary_clinics"
+      ) {
+        respondToClinicCall(call, event).catch(() => {
+          if (active === call) end("No se pudo completar la búsqueda de clínicas.");
         });
       } else if (
         event.type === "response.function_call_arguments.done" &&
