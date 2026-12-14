@@ -24,9 +24,9 @@ class OptionalProfileHomeTest(unittest.TestCase):
         }.issubset(buttons))
         self.assertIn("📝 Completar perfil paso a paso", buttons)
         self.assertNotIn("📄 Preparar reporte para el veterinario", buttons)
-        self.assertTrue(any(
-            "Robot asistente de ALMA" in item.value for item in app.markdown
-        ))
+        hero_html = "\n".join(item.value for item in app.markdown)
+        self.assertIn("Foto ilustrativa de ALMA", hero_html)
+        self.assertIn("Robot asistente de ALMA", hero_html)
         self.assertFalse(any("Antes de empezar" in item.value for item in app.subheader))
         self.assertFalse(any("Pregunta " in item.value for item in app.caption))
 
