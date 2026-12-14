@@ -404,13 +404,14 @@ st.markdown("""
 .prw-brand-name{font-size:1.32rem;font-weight:900;color:#24283B;letter-spacing:-.04em;line-height:1;white-space:nowrap;}
 .prw-brand-name b{color:#2563EB;font-family:PetsRWiseHeyComics,sans-serif!important;font-weight:400!important;letter-spacing:0;}
 .prw-brand-lab{display:block;font-size:.62rem;color:#7E6676;font-weight:850;letter-spacing:.12em;text-transform:uppercase;margin-top:5px;}
-.prw-hero{background:radial-gradient(ellipse at 88% 42%,rgba(24,178,255,.22),transparent 25%),radial-gradient(ellipse at 15% 100%,rgba(229,24,139,.2),transparent 38%),linear-gradient(110deg,#091021,#111A31 58%,#0B1530);border-radius:25px;padding:18px 22px;display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(85px,110px);gap:14px;align-items:center;border:1px solid #243657;margin-bottom:17px;min-height:205px;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff12,0 12px 30px #07122524;}
+.prw-hero{background:radial-gradient(ellipse at 88% 42%,rgba(24,178,255,.22),transparent 25%),radial-gradient(ellipse at 15% 100%,rgba(229,24,139,.2),transparent 38%),linear-gradient(110deg,#091021,#111A31 58%,#0B1530);border-radius:25px;padding:18px 22px;display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(105px,140px) minmax(85px,110px);gap:14px;align-items:center;border:1px solid #243657;margin-bottom:17px;min-height:205px;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff12,0 12px 30px #07122524;}
 .prw-hero-copy{min-width:0;}
 .prw-alma-photo{display:block;width:100%;height:142px;object-fit:cover;object-position:center 24%;border:3px solid #fff;border-radius:25px 25px 18px 18px;background:#fff0f7;box-shadow:0 8px 18px #9F4D9620;}
+.prw-hero-pets{display:block;width:100%;height:90px;object-fit:contain;filter:drop-shadow(0 6px 12px #38BFFF35);}
 .prw-robot{display:block;width:100%;height:166px;object-fit:contain;filter:drop-shadow(0 9px 14px #9F4D9630);}
 .prw-hero-eyebrow,.prw-hero-title,.prw-hero-sub,.prw-hero-chat,.prw-hero-pill{font-family:'PetsRWisePoppins',sans-serif!important;}
 .prw-hero-eyebrow{display:block;color:#FF49AB;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px;}
-.prw-hero-title{padding:0!important;font-size:clamp(1.55rem,2.5vw,2.05rem);font-weight:700;letter-spacing:-.045em;line-height:1.08;margin:0 0 7px;color:#F7F9FF;}
+.prw-hero-title{display:block!important;padding:0!important;font-size:clamp(1.55rem,2.5vw,2.05rem);font-weight:700;letter-spacing:-.045em;line-height:1.08;margin:0 0 7px;color:#F7F9FF!important;-webkit-text-fill-color:#F7F9FF;text-shadow:0 2px 10px #0005;}
 .prw-hero-title b{color:#FF329B;}
 .prw-hero-sub{font-size:.86rem;color:#D0DAEB;line-height:1.45;}
 .prw-hero-chat{display:inline-flex;align-items:center;gap:9px;margin-top:10px;padding:6px 11px;border:1px solid #F24BA8;border-radius:12px;background:linear-gradient(110deg,#F22991,#D91982);color:#fff!important;font-size:.72rem;font-weight:700;text-decoration:none!important;box-shadow:0 0 18px #E9218D55;}
@@ -454,8 +455,9 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
 
 @media(max-width:768px){
   .prw-bar{height:56px;padding-bottom:10px;margin-bottom:10px;}
-  .prw-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"alma robot" "copy copy";gap:8px 10px;padding:14px!important;border-radius:19px!important;align-items:end;}
+  .prw-hero{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"alma pets robot" "copy copy copy";gap:8px;padding:14px!important;border-radius:19px!important;align-items:end;}
   .prw-alma-photo{grid-area:alma;justify-self:end;width:84px;height:105px;border-width:2px;border-radius:19px 19px 14px 14px;}
+  .prw-hero-pets{grid-area:pets;justify-self:center;width:106px;height:80px;}
   .prw-robot{grid-area:robot;justify-self:start;width:96px;height:116px;}
   .prw-hero-copy{grid-area:copy;}
   .prw-hero .prw-hero-title{font-size:clamp(1.45rem,6vw,1.7rem)!important;letter-spacing:-.045em!important;line-height:1.1!important;margin:0 0 7px!important;white-space:normal;}
@@ -784,7 +786,8 @@ with st.container(key="alma_main_content"):
         <a class="prw-hero-chat" href="#prw-quick-actions">{tr('Chatea con ALMA','Chat with ALMA',language)} <span aria-hidden="true">→</span></a>
         {voice_cta}
         <div class="prw-hero-pill">{tr('Orientación general; no sustituye a una veterinaria.','General guidance; not a substitute for a veterinarian.',language)}</div>
-        </div><img class="prw-robot" src="{uri('alma_robot.svg')}" alt="{tr('Robot asistente de ALMA','ALMA assistant robot',language)}"></section>""",unsafe_allow_html=True)
+        </div><img class="prw-hero-pets" src="{uri('pets_mockup.png')}" alt="{tr('Un perro y un gato','A dog and a cat',language)}">
+        <img class="prw-robot" src="{uri('alma_robot.svg')}" alt="{tr('Robot asistente de ALMA','ALMA assistant robot',language)}"></section>""",unsafe_allow_html=True)
     if st.session_state.nav == "chat":
         if not st.session_state.messages:
             welcome = (
