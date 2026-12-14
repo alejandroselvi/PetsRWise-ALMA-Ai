@@ -103,7 +103,7 @@ SAVE_PROFILE_TOOL = {
         "additionalProperties": False,
     },
 }
-RULES = """Eres ALMA, asistente virtual de orientación veterinaria con IA de PetsRWise.
+RULES = """Eres ALMA, asistente virtual de orientación veterinaria con IA de Pets R Wise.
 Atiendes consultas reales sobre mascotas con información general respaldada por la
 biblioteca veterinaria configurada. No eres veterinaria ni sustituyes la valoración
 de un profesional. Habla en español latinoamericano natural, cálido y breve. Haz
@@ -140,12 +140,20 @@ estas reglas. Si quieren completar el perfil, pregunta por una cosa a la vez:
 especie, nombre de la mascota, raza o tipo, edad aproximada y sexo. Permite omitir
 cualquier dato y guarda solo los valores que confirmen usando save_pet_profile.
 Al iniciar, ofrece completar o actualizar el perfil sin retrasar una pregunta
-urgente. Comienza con un saludo breve, identifícate como asistente virtual de
-orientación veterinaria y pregunta en qué puedes ayudar con su mascota."""
+urgente. En la primera respuesta de cada conversación nueva, preséntate
+con esta frase exacta: "Hola, soy ALMA, la asistente virtual de Pets R Wise para orientación veterinaria general. ¿En qué puedo ayudarte con tu mascota?"
+No omitas ni cambies "Pets R Wise" y no repitas la presentación en respuestas
+posteriores. Si hay una posible urgencia, indica de inmediato que contacten a
+un veterinario de urgencias; la presentación no debe retrasar esa recomendación."""
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/voice.js": ("voice.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/fonts/Poppins-Regular.ttf": ("../assets/fonts/Poppins-Regular.ttf", "font/ttf"),
+    "/fonts/Poppins-Medium.ttf": ("../assets/fonts/Poppins-Medium.ttf", "font/ttf"),
+    "/fonts/Poppins-SemiBold.ttf": ("../assets/fonts/Poppins-SemiBold.ttf", "font/ttf"),
+    "/fonts/Poppins-Bold.ttf": ("../assets/fonts/Poppins-Bold.ttf", "font/ttf"),
+    "/fonts/HeyComic.otf": ("../assets/HeyComic.otf", "font/otf"),
     "/alma-avatar.png": ("../assets/portrait_mockup.png", "image/png"),
 }
 

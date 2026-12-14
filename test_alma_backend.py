@@ -67,6 +67,12 @@ class AlmaBackendTests(unittest.TestCase):
         self.assertIn('ALWAYS consult the configured vector stores with file_search', instructions)
         self.assertIn('do not guess, fill gaps, or claim a feature or partnership', instructions)
 
+    def test_first_response_introduces_alma_as_petsrwise_virtual_assistant(self):
+        instructions = ' '.join(instructions_for(AlmaProfile()).split())
+        self.assertIn('On the first assistant response in a new conversation', instructions)
+        self.assertIn("Pets R Wise's virtual assistant for general veterinary guidance", instructions)
+        self.assertIn('do not repeat the introduction in later turns', instructions)
+
     def test_emergency_referral_skips_api_and_tools(self):
         prompts = ["Tiene dificultad para respirar", "Se desplomó", "Tiene convulsiones",
                    "No puede orinar", "Fue atropellado", "Comió veneno",

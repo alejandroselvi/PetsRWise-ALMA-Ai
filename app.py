@@ -313,10 +313,26 @@ st.set_page_config(
 )
 
 wordmark_font = base64.b64encode((ASSETS / "HeyComic.otf").read_bytes()).decode("ascii")
+poppins_weights = {
+    400: "Poppins-Regular.ttf",
+    500: "Poppins-Medium.ttf",
+    600: "Poppins-SemiBold.ttf",
+    700: "Poppins-Bold.ttf",
+}
+poppins_font_faces = "".join(
+    "@font-face{font-family:PetsRWisePoppins;"
+    f"src:url(data:font/truetype;base64,{base64.b64encode((ASSETS / 'fonts' / filename).read_bytes()).decode('ascii')}) "
+    f'format("truetype");font-weight:{weight};font-style:normal;font-display:swap;' + '}'
+    for weight, filename in poppins_weights.items()
+)
 st.markdown(
     "<style>@font-face{font-family:PetsRWiseHeyComics;src:url(data:font/otf;base64,"
     + wordmark_font
     + ") format('opentype');font-weight:400;font-style:normal;font-display:swap;}"
+    + poppins_font_faces
+    + ".stApp,button,input,textarea,select{font-family:PetsRWisePoppins,sans-serif!important;}"
+    + "h1,h2,h3,h4,h5,h6{font-family:PetsRWisePoppins,sans-serif!important;}"
+    + ".prw-home-voice-cta,.prw-live-voice-link{font-family:PetsRWisePoppins,sans-serif!important;}"
     + ".prw-wordmark{font-size:1.12em;color:#EF4A9B!important;font-family:PetsRWiseHeyComics,sans-serif!important;font-weight:400!important;letter-spacing:0;line-height:1.15;}</style>",
     unsafe_allow_html=True,
 )
@@ -337,11 +353,11 @@ st.markdown("""
 .prw-live-voice-link:hover{border-color:#EF2990;color:#8E1550;}
 .prw-live-voice-link:focus-visible{outline:2px solid #EF2990;outline-offset:2px;}
 [data-testid="stChatMessage"]{background:rgba(255,255,255,.96)!important;border:1px solid #F3DDE8!important;border-radius:20px!important;box-shadow:0 6px 18px #A73A7012!important;}
-[data-testid="stChatMessage"] p{line-height:1.55;font-family:'Avenir Next',sans-serif!important;}
+[data-testid="stChatMessage"] p{line-height:1.55;font-family:'PetsRWisePoppins',sans-serif!important;}
 [data-testid="stChatMessage"] [data-testid="stChatMessageAvatarAssistant"] img,[data-testid="stChatMessage"] [data-testid="stChatMessageAvatarUser"] img{object-fit:cover!important;border-radius:50%!important;}
 [data-testid="stChatInput"]{position:fixed!important;z-index:1000!important;left:calc(19rem + 2.1rem)!important;right:2.1rem!important;bottom:1.35rem!important;max-width:none!important;background:transparent!important;padding:0!important;}
 [data-testid="stChatInput"] > div{max-width:none!important;border-radius:26px!important;border:1px solid #E7DFE6!important;background:#FFFFFF!important;box-shadow:0 8px 28px #34213718!important;min-height:58px!important;}
-[data-testid="stChatInput"] textarea{min-height:58px!important;max-height:120px!important;border:0!important;border-radius:26px!important;padding:15px 18px!important;font-family:'Avenir Next',sans-serif!important;font-size:.96rem!important;resize:none!important;}
+[data-testid="stChatInput"] textarea{min-height:58px!important;max-height:120px!important;border:0!important;border-radius:26px!important;padding:15px 18px!important;font-family:'PetsRWisePoppins',sans-serif!important;font-size:.96rem!important;resize:none!important;}
 [data-testid="stChatInput"] button{border-radius:50%!important;}
 /* Match conversation and welcome options to the typing field. */
 .st-key-alma_main_content [data-testid="stMarkdownContainer"] p,
@@ -351,7 +367,7 @@ st.markdown("""
 .st-key-alma_main_content .prw-hero-sub,
 [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"],
 [data-testid="stChatInput"] textarea{
-  font-family:'Avenir Next',sans-serif!important;
+  font-family:'PetsRWisePoppins',sans-serif!important;
   font-size:.96rem!important;
   font-weight:400!important;
   line-height:1.55!important;
@@ -373,10 +389,21 @@ st.markdown("""
 .prw-brand-lab{display:block;font-size:.62rem;color:#7E6676;font-weight:850;letter-spacing:.12em;text-transform:uppercase;margin-top:5px;}
 .prw-hero{background:linear-gradient(110deg,#FCE7F1,#FFF9FC 62%,#FFF0F7);border-radius:25px;padding:23px 26px;display:flex;gap:24px;align-items:center;border:1px solid #F7E1ED;margin-bottom:17px;min-height:215px;}
 .prw-face{width:150px!important;height:150px!important;border-radius:28px!important;object-fit:contain!important;background:#FFF;padding:10px;box-shadow:0 10px 22px #D24A8918!important;}
-.prw-hero-title{font-size:clamp(1.9rem,3.6vw,3.25rem);font-weight:850;letter-spacing:-.065em;line-height:1.05;margin:0 0 12px;color:#192036;}
+.prw-hero-title{padding:0!important;font-size:clamp(1.9rem,3.6vw,3.25rem);font-weight:700;letter-spacing:-.045em;line-height:1.05;margin:0 0 12px;color:#192036;}
 .prw-hero-title b{color:#F32588;}
 .prw-hero-sub{font-size:1.01rem;color:#3F4354;line-height:1.45;}
 .prw-hero-pill{display:inline-block;color:#C82779;background:#FFF0F7;border:1px solid #F8CAE0;border-radius:30px;padding:7px 13px;font-size:.76rem;font-weight:700;margin-top:12px;}
+.prw-home-voice-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:14px;padding:10px 16px;border:1px solid #E92787;border-radius:14px;background:#E92787;color:#fff!important;font-size:.9rem;font-weight:650;text-decoration:none!important;box-shadow:0 5px 14px #E9278726;transition:background .15s ease,transform .15s ease;}
+.prw-home-voice-cta:hover{background:#C91D70;transform:translateY(-1px);}
+.prw-home-voice-cta:focus-visible{outline:3px solid #8E1550;outline-offset:3px;}
+.prw-home-voice-help{margin:8px 0 0!important;color:#6C5A68;font-size:.8rem!important;}
+h2.prw-quick-title{padding:0!important;margin:0 0 10px!important;color:#25283A!important;font-size:1.08rem!important;line-height:1.35!important;font-weight:600!important;letter-spacing:-.02em!important;}
+.st-key-prw_quick_actions [data-testid="stColumn"]{min-width:0;padding:12px 12px 8px;border:1px solid #F0E4EC;border-radius:18px;background:#fff;box-shadow:0 4px 14px #48223A0A;transition:border-color .15s ease,box-shadow .15s ease;}
+.st-key-prw_quick_actions [data-testid="stColumn"]:hover{border-color:#EABBD2;box-shadow:0 8px 20px #48223A12;}
+.prw-card-image{display:block;width:min(100%,220px);height:auto;object-fit:contain;border-radius:12px;margin:0 auto 8px;}
+.st-key-prw_quick_actions .stButton button{min-height:46px!important;width:100%;border-radius:12px!important;background:#fff!important;color:#3B3040!important;font-size:.84rem!important;line-height:1.25!important;}
+.st-key-prw_quick_actions .stButton button:hover{border-color:#E92787!important;background:#FFF6FA!important;color:#A91E60!important;}
+.st-key-prw_quick_actions .stButton button:focus-visible{outline:3px solid #A91E60!important;outline-offset:2px;}
 .st-key-vet_search,[data-testid="stForm"]{position:relative;height:auto;max-height:none;overflow:visible;background:#FFFFFF;border:1px solid #F2C7DC!important;border-radius:20px!important;padding:24px!important;}
 [data-testid="stForm"] [data-testid="stWidgetLabel"] p{font-size:1rem!important;font-weight:700!important;color:#262332!important;}
 [data-testid="stFormSubmitButton"] button{min-height:48px!important;width:100%!important;background:#EF2990!important;color:white!important;border-radius:12px!important;}
@@ -401,6 +428,19 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
 [data-key="alma_fixed_composer"]{position:fixed!important;z-index:1000!important;left:calc(19rem + 2.1rem)!important;right:2.1rem!important;bottom:14px!important;height:72px!important;max-height:72px!important;overflow:hidden!important;background:linear-gradient(100deg,rgba(255,240,247,.98),rgba(255,250,253,.98))!important;border:1px solid #F1C8DE!important;border-radius:22px!important;padding:6px 8px!important;box-shadow:0 8px 28px #A73A701F!important;}
 
 @media(max-width:768px){
+  .prw-bar{height:56px;padding-bottom:10px;margin-bottom:10px;}
+  .prw-hero{gap:12px;padding:14px!important;border-radius:19px!important;align-items:flex-start;}
+  .prw-face{display:none!important;}
+  .prw-hero>div{min-width:0;flex:1;}
+  .prw-hero .prw-hero-title{font-size:clamp(1.4rem,6.5vw,1.65rem)!important;letter-spacing:-.045em!important;line-height:1.1!important;margin:0 0 7px!important;white-space:normal;}
+  .prw-hero-sub{font-size:.88rem;line-height:1.45;}
+  .prw-hero-pill{margin-top:8px;padding:5px 9px;font-size:.68rem;}
+  .prw-home-voice-cta{width:100%;margin-top:10px;}
+  h2.prw-quick-title{font-size:.98rem!important;}
+  .st-key-prw_quick_actions [data-testid="stColumn"]{padding:9px 8px 6px;border-radius:15px;}
+  .prw-card-image{width:100%;max-width:none;height:auto;border-radius:12px;margin-bottom:6px;}
+  .st-key-prw_quick_actions .stButton button{height:auto!important;min-height:48px!important;padding:.4rem .3rem!important;font-size:.76rem!important;line-height:1.2!important;white-space:normal!important;}
+  .st-key-prw_quick_actions .stButton button p{margin:0!important;font-size:.76rem!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere;}
   [data-testid="stForm"]{padding:16px!important;}
   [data-testid="stForm"] [data-testid="stHorizontalBlock"]{flex-direction:column!important;gap:1rem!important;}
   [data-testid="stForm"] [data-testid="stColumn"]{width:100%!important;min-width:0!important;flex:1 1 auto!important;}
@@ -413,15 +453,12 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
   [data-testid="stMainBlockContainer"]{padding-left:1rem!important;padding-right:1rem!important;padding-bottom:8rem!important;}
   .prw-brand-name{font-size:1.15rem;}
   .prw-brand-logo{width:48px;height:48px;max-width:48px;max-height:48px;}
-  .prw-hero-title{font-size:1.8rem;}
-  .prw-hero-sub{font-size:.95rem;}
   .st-key-alma_main_content{width:100%;min-width:0;}
   [data-testid="stSidebar"][aria-expanded="true"] ~ [data-testid="stMain"]{margin-left:0!important;}
   [data-testid="stSidebar"] .block-container{padding:1rem 1.1rem 2rem!important;}
   [data-testid="stSidebar"] [data-testid="stExpander"]{margin:.25rem 0!important;}
   [data-testid="stChatInput"]{left:.65rem!important;right:.65rem!important;bottom:calc(1.75rem + env(safe-area-inset-bottom))!important;z-index:999!important;}
-  .prw-hero > .prw-face{display:block!important;width:82px!important;height:82px!important;border-radius:18px!important;object-fit:cover!important;padding:0!important;}
-  .prw-hero{min-height:100px!important;padding:16px!important;}
+  .prw-hero{min-height:0!important;}
 }
 </style>
 """, unsafe_allow_html=True)
@@ -692,10 +729,22 @@ with st.container(key="alma_main_content"):
         <p>{tr('Alma te ayuda a localizar clínicas y hospitales según la especie y el tipo de atención que buscas. Completa el formulario y pulsa Buscar veterinarios.', 'Alma helps you find clinics and hospitals for your animal’s species and care needs. Complete the form and select Find veterinarians.', language)}</p>
         </section>""", unsafe_allow_html=True)
     elif st.session_state.nav != "public_spaces":
-        st.markdown(f"""<section class="prw-hero"><img class="prw-face" src="{uri('portrait_mockup.png')}" alt="Foto ilustrativa de ALMA">
-        <div><div class="prw-hero-title">{tr('Hola, soy','Hello, I’m',language)} <b>ALMA</b></div>
-        <div class="prw-hero-sub">{tr('Tu asistente de IA para bienestar animal, información y orientación hacia atención veterinaria.','Your AI assistant for animal wellness information and finding veterinary services.',language)}</div>
-        <span class="prw-hero-pill">✦ {tr('Avatar ilustrativo · No es médica veterinaria','Illustrative avatar · Not a veterinarian',language)}</span></div></section>""",unsafe_allow_html=True)
+        voice_cta = ""
+        if st.session_state.nav == "chat":
+            if live_voice_url:
+                voice_cta = (
+                    f'<a class="prw-home-voice-cta" href="{html.escape(live_voice_url, quote=True)}" '
+                    f'target="_blank" rel="noopener noreferrer">{tr("🎙️ Hablar con ALMA en vivo","🎙️ Talk with ALMA live",language)}</a>'
+                )
+            else:
+                voice_cta = (
+                    f'<p class="prw-home-voice-help">{tr("La llamada en vivo aún no está configurada en este entorno.","Live voice is not configured in this environment yet.",language)}</p>'
+                )
+        st.markdown(f"""<section class="prw-hero" aria-labelledby="prw-home-title"><img class="prw-face" src="{uri('portrait_mockup.png')}" alt="Foto ilustrativa de ALMA">
+        <div><h1 id="prw-home-title" class="prw-hero-title">{tr('Hola, soy','Hello, I’m',language)} <b>ALMA</b></h1>
+        <div class="prw-hero-sub">{tr('Asistente virtual de Pets R Wise para orientación veterinaria general.','Pets R Wise virtual assistant for general veterinary guidance.',language)}</div>
+        <span class="prw-hero-pill">✦ {tr('Asistente virtual · No sustituye a una veterinaria','AI assistant · Not a substitute for a veterinarian',language)}</span>
+        {voice_cta}</div></section>""",unsafe_allow_html=True)
     if st.session_state.nav == "chat" and not shared_profile_complete:
         with st.container(border=True):
             st.subheader(tr("Antes de empezar, conozcamos a tu mascota", "First, let's get to know your pet", language))
@@ -709,12 +758,8 @@ with st.container(key="alma_main_content"):
     if st.session_state.nav == "chat":
         if not st.session_state.messages:
             welcome = tr(
-                f"Hola, soy ALMA. Estoy aquí para ayudarte con {pet_name} paso a paso.",
-                f"Hi, I’m ALMA. I’m here to help you with {pet_name}, step by step.", language)
-            st.markdown(f"<p class='prw-hero-sub'>{esc(welcome)}</p>", unsafe_allow_html=True)
-            st.markdown(tr(
-                "Puedo ayudarte a:\n\n- entender qué podría estar pasando\n- ver si puede ser urgente\n- buscar una clínica\n\n**¿Qué notaste primero?**",
-                "I can help you:\n\n- understand what might be happening\n- recognize possible urgency\n- find a clinic\n\n**What did you notice first?**", language))
+                f"¿Qué te gustaría consultar sobre {pet_name}?",
+                f"What would you like help with for {pet_name}?", language)
             actions = [
                 ("dog_mockup.png", tr("Tiene síntomas", "Has symptoms", language),
                  tr("Mi mascota tiene síntomas. Ayúdame a ordenarlos, una pregunta a la vez.", "My pet has symptoms. Help me organize them, one question at a time.", language)),
@@ -723,25 +768,27 @@ with st.container(key="alma_main_content"):
                 ("cat_mockup.png", tr("Solo necesito orientación", "I just need guidance", language),
                  tr("Solo necesito orientación general para mi mascota. Pregúntame sobre qué tema.", "I just need general guidance for my pet. Ask which topic.", language)),
             ]
-            cols = st.columns(2, gap="small")
             suggestion = None
-            for idx, (pic, title, question) in enumerate(actions):
-                with cols[idx % 2]:
-                    st.markdown(f"<img class='prw-card-image' src='{uri(pic)}' alt='{esc(title)}'>",unsafe_allow_html=True)
-                    if question == "__locator__":
-                        # Streamlit callbacks execute before keyed widgets are instantiated.
-                        st.button(title, key=f"action_{idx}", use_container_width=True,
-                                  on_click=lambda: st.session_state.update(nav="locator"))
-                    elif st.button(title, key=f"action_{idx}", use_container_width=True):
-                        if question == "__emergency_info__":
-                            st.warning(tr(
-                                "Si notas dificultad para respirar, colapso, convulsiones, imposibilidad de orinar, un traumatismo grave o posible ingestión tóxica, busca atención veterinaria de emergencia ahora. No esperes a responder preguntas aquí.",
-                                "For breathing difficulty, collapse, seizures, inability to urinate, major trauma or possible toxic ingestion, seek emergency veterinary care now. Do not wait to answer questions here.", language))
-                        elif question == "__profile__":
-                            st.info(tr("El perfil de prueba está a la derecha. La gestión real de mascotas llegará más adelante.",
-                                       "Your test profile is on the right. Actual pet-account management is not connected.",language))
-                        else:
-                            suggestion = question
+            st.markdown(f"<h2 class='prw-quick-title'>{esc(welcome)}</h2>", unsafe_allow_html=True)
+            with st.container(key="prw_quick_actions"):
+                cols = st.columns(2, gap="small")
+                for idx, (pic, title, question) in enumerate(actions):
+                    with cols[idx % 2]:
+                        st.markdown(f"<img class='prw-card-image' src='{uri(pic)}' alt='' aria-hidden='true'>",unsafe_allow_html=True)
+                        if question == "__locator__":
+                            # Streamlit callbacks execute before keyed widgets are instantiated.
+                            st.button(title, key=f"action_{idx}", use_container_width=True,
+                                      on_click=lambda: st.session_state.update(nav="locator"))
+                        elif st.button(title, key=f"action_{idx}", use_container_width=True):
+                            if question == "__emergency_info__":
+                                st.warning(tr(
+                                    "Si notas dificultad para respirar, colapso, convulsiones, imposibilidad de orinar, un traumatismo grave o posible ingestión tóxica, busca atención veterinaria de emergencia ahora. No esperes a responder preguntas aquí.",
+                                    "For breathing difficulty, collapse, seizures, inability to urinate, major trauma or possible toxic ingestion, seek emergency veterinary care now. Do not wait to answer questions here.", language))
+                            elif question == "__profile__":
+                                st.info(tr("El perfil de prueba está a la derecha. La gestión real de mascotas llegará más adelante.",
+                                           "Your test profile is on the right. Actual pet-account management is not connected.",language))
+                            else:
+                                suggestion = question
             st.divider()
         else:
             suggestion = None

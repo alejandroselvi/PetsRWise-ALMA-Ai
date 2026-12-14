@@ -78,6 +78,12 @@ class VoiceServerTest(unittest.TestCase):
         profile_code, profile_body, _ = self.request("GET", "/profile")
         self.assertEqual(profile_code, 200)
         self.assertIn("pet_name", json.loads(profile_body)["profile"])
+        font_code, poppins, _ = self.request("GET", "/fonts/Poppins-Regular.ttf")
+        self.assertEqual(font_code, 200)
+        self.assertTrue(poppins.startswith(b"\x00\x01\x00\x00") or len(poppins) > 1_000)
+        hey_code, hey_comic, _ = self.request("GET", "/fonts/HeyComic.otf")
+        self.assertEqual(hey_code, 200)
+        self.assertTrue(hey_comic.startswith(b"OTTO") or len(hey_comic) > 1_000)
         self.assertEqual(self.request("GET", "/.env")[0], 404)
         self.assertEqual(self.request("GET", "/", Host="not-local.test")[0], 403)
 
@@ -149,7 +155,12 @@ class VoiceServerTest(unittest.TestCase):
             self.assertIn(b'"name": "search_veterinary_clinics"', req.data)
             self.assertIn(b'"name": "save_pet_profile"', req.data)
             self.assertIn(b"PERFIL DE MASCOTA", req.data)
-            self.assertIn(b"asistente virtual de orientaci\\u00f3n veterinaria", req.data)
+            self.assertIn(
+                b"Hola, soy ALMA, la asistente virtual de Pets R Wise para orientaci\\u00f3n veterinaria general. \\u00bfEn qu\\u00e9 puedo ayudarte con tu mascota?",
+                req.data,
+            )
+            self.assertIn(b"No omitas ni cambies", req.data)
+            self.assertIn(b"no repitas la presentaci\\u00f3n en respuestas", req.data)
             self.assertIn(b"consulta search_alma_knowledge antes de", req.data)
             self.assertIn(b"precios, disponibilidad", req.data)
             self.assertIn(b"Google Maps", req.data)
