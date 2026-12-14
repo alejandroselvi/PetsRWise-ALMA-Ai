@@ -404,18 +404,20 @@ st.markdown("""
 .prw-brand-name{font-size:1.32rem;font-weight:900;color:#24283B;letter-spacing:-.04em;line-height:1;white-space:nowrap;}
 .prw-brand-name b{color:#2563EB;font-family:PetsRWiseHeyComics,sans-serif!important;font-weight:400!important;letter-spacing:0;}
 .prw-brand-lab{display:block;font-size:.62rem;color:#7E6676;font-weight:850;letter-spacing:.12em;text-transform:uppercase;margin-top:5px;}
-.prw-hero{background:linear-gradient(110deg,#FCE7F1,#FFF9FC 54%,#EEF3FF);border-radius:25px;padding:18px 22px;display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(85px,110px);gap:14px;align-items:center;border:1px solid #F1E5F0;margin-bottom:17px;min-height:205px;overflow:hidden;}
+.prw-hero{background:radial-gradient(ellipse at 88% 42%,rgba(24,178,255,.22),transparent 25%),radial-gradient(ellipse at 15% 100%,rgba(229,24,139,.2),transparent 38%),linear-gradient(110deg,#091021,#111A31 58%,#0B1530);border-radius:25px;padding:18px 22px;display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(85px,110px);gap:14px;align-items:center;border:1px solid #243657;margin-bottom:17px;min-height:205px;overflow:hidden;box-shadow:inset 0 1px 0 #ffffff12,0 12px 30px #07122524;}
 .prw-hero-copy{min-width:0;}
 .prw-alma-photo{display:block;width:100%;height:142px;object-fit:cover;object-position:center 24%;border:3px solid #fff;border-radius:25px 25px 18px 18px;background:#fff0f7;box-shadow:0 8px 18px #9F4D9620;}
 .prw-robot{display:block;width:100%;height:166px;object-fit:contain;filter:drop-shadow(0 9px 14px #9F4D9630);}
-.prw-hero-eyebrow{display:block;color:#E92787;font-size:.62rem;font-weight:850;letter-spacing:.11em;text-transform:uppercase;margin-bottom:5px;}
-.prw-hero-title{padding:0!important;font-size:clamp(1.55rem,2.5vw,2.05rem);font-weight:750;letter-spacing:-.045em;line-height:1.08;margin:0 0 7px;color:#192036;}
-.prw-hero-title b{color:#F32588;}
-.prw-hero-sub{font-size:.86rem;color:#3F4354;line-height:1.45;}
-.prw-hero-chat{display:inline-flex;align-items:center;gap:9px;margin-top:10px;padding:6px 11px;border:1px solid #303043;border-radius:12px;background:#fff;color:#25283A!important;font-size:.72rem;font-weight:700;text-decoration:none!important;box-shadow:0 2px 6px #35273A0A;}
-.prw-hero-chat:hover{border-color:#E92787;color:#A91E60!important;background:#FFF8FB;}
-.prw-hero-chat:focus-visible{outline:3px solid #A91E60;outline-offset:3px;}
-.prw-hero-pill{display:block;color:#A15C7B;font-size:.66rem;font-weight:650;margin-top:8px;}
+.prw-hero-eyebrow,.prw-hero-title,.prw-hero-sub,.prw-hero-chat,.prw-hero-pill{font-family:'PetsRWisePoppins',sans-serif!important;}
+.prw-hero-eyebrow{display:block;color:#FF49AB;font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px;}
+.prw-hero-title{padding:0!important;font-size:clamp(1.55rem,2.5vw,2.05rem);font-weight:700;letter-spacing:-.045em;line-height:1.08;margin:0 0 7px;color:#F7F9FF;}
+.prw-hero-title b{color:#FF329B;}
+.prw-hero-sub{font-size:.86rem;color:#D0DAEB;line-height:1.45;}
+.prw-hero-chat{display:inline-flex;align-items:center;gap:9px;margin-top:10px;padding:6px 11px;border:1px solid #F24BA8;border-radius:12px;background:linear-gradient(110deg,#F22991,#D91982);color:#fff!important;font-size:.72rem;font-weight:700;text-decoration:none!important;box-shadow:0 0 18px #E9218D55;}
+.prw-hero-chat:hover{border-color:#66E7FF;color:#fff!important;background:#152947;box-shadow:0 0 16px #52D9FF55;}
+.prw-hero-chat:focus-visible{outline:3px solid #73E8FF;outline-offset:3px;}
+.prw-hero-pill{display:block;color:#AEBFD8;font-size:.66rem;font-weight:650;margin-top:8px;}
+.prw-hero .prw-home-voice-help{color:#AEBFD8;}
 .prw-home-voice-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:14px;padding:10px 16px;border:1px solid #E92787;border-radius:14px;background:#E92787;color:#fff!important;font-size:.9rem;font-weight:650;text-decoration:none!important;box-shadow:0 5px 14px #E9278726;transition:background .15s ease,transform .15s ease;}
 .prw-home-voice-cta:hover{background:#C91D70;transform:translateY(-1px);}
 .prw-home-voice-cta:focus-visible{outline:3px solid #8E1550;outline-offset:3px;}
@@ -452,15 +454,15 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
 
 @media(max-width:768px){
   .prw-bar{height:56px;padding-bottom:10px;margin-bottom:10px;}
-  .prw-hero{grid-template-columns:58px minmax(0,1fr) 64px;grid-template-areas:"alma copy robot";gap:9px 8px;padding:12px!important;border-radius:19px!important;align-items:center;}
-  .prw-alma-photo{grid-area:alma;height:104px;border-width:2px;border-radius:19px 19px 14px 14px;}
-  .prw-robot{grid-area:robot;height:120px;}
+  .prw-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"alma robot" "copy copy";gap:8px 10px;padding:14px!important;border-radius:19px!important;align-items:end;}
+  .prw-alma-photo{grid-area:alma;justify-self:end;width:84px;height:105px;border-width:2px;border-radius:19px 19px 14px 14px;}
+  .prw-robot{grid-area:robot;justify-self:start;width:96px;height:116px;}
   .prw-hero-copy{grid-area:copy;}
-  .prw-hero .prw-hero-title{font-size:clamp(1.25rem,5vw,1.55rem)!important;letter-spacing:-.045em!important;line-height:1.1!important;margin:0 0 6px!important;white-space:normal;}
-  .prw-hero-sub{font-size:.78rem;line-height:1.38;}
-  .prw-hero-eyebrow{font-size:.56rem;margin-bottom:4px;}
-  .prw-hero-chat{margin-top:8px;padding:6px 9px;font-size:.69rem;}
-  .prw-hero-pill{font-size:.61rem;margin-top:6px;line-height:1.3;}
+  .prw-hero .prw-hero-title{font-size:clamp(1.45rem,6vw,1.7rem)!important;letter-spacing:-.045em!important;line-height:1.1!important;margin:0 0 7px!important;white-space:normal;}
+  .prw-hero-sub{font-size:.86rem;line-height:1.45;}
+  .prw-hero-eyebrow{font-size:.64rem;margin-bottom:5px;}
+  .prw-hero-chat{min-height:40px;margin-top:9px;padding:7px 11px;font-size:.75rem;}
+  .prw-hero-pill{font-size:.68rem;margin-top:7px;line-height:1.35;}
   .prw-home-voice-cta{width:auto;margin-top:8px;padding:7px 10px;font-size:.76rem;}
   h2.prw-quick-title{font-size:.98rem!important;}
   .st-key-prw_quick_actions [data-testid="stColumn"]{padding:9px 8px 6px;border-radius:15px;}
