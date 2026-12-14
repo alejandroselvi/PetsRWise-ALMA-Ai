@@ -296,7 +296,7 @@ def render_profile_wizard(language: str) -> None:
                 else:
                     st.session_state.pet_profile_wizard_step += 1
                 st.rerun()
-    if shared_profile_complete and st.button(
+    if st.button(
         tr("Cerrar cuestionario", "Close questionnaire", language),
         key="pet_wizard_cancel",
     ):
@@ -490,14 +490,19 @@ if st.session_state.get("_shared_profile_revision") != shared_profile_revision:
             value = DEFAULT_PROFILE["age"] if value is None else value
         st.session_state[widget_key] = value
     st.session_state["_shared_profile_revision"] = shared_profile_revision
-if not shared_profile_complete:
-    st.session_state.messages = []
-    st.session_state.previous_response_id = None
-if not shared_profile_complete and (
-    st.session_state.get("_pet_profile_wizard_version") != PROFILE_WIZARD_VERSION
-    or not st.session_state.pet_profile_wizard_active
-):
-    begin_profile_wizard()
+if st.session_state.get("_optional_profile_version") != 1:
+    if not shared_profile_complete:
+        if (
+            st.session_state.get("mobile_species", shared_pet_profile["species"])
+            == DEFAULT_PROFILE["species"]
+        ):
+            st.session_state.mobile_species = PROFILE_SPECIES_PROMPT
+        if (
+            st.session_state.get("mobile_pet_name", shared_pet_profile["pet_name"])
+            == DEFAULT_PROFILE["pet_name"]
+        ):
+            st.session_state.mobile_pet_name = ""
+    st.session_state["_optional_profile_version"] = 1
 
 # Safe defaults for hamburger controls.
 mobile_species = "Perro"
@@ -580,7 +585,7 @@ with st.sidebar:
         begin_profile_wizard()
         st.rerun()
 
-    if st.session_state.pet_profile_wizard_active and shared_profile_complete:
+    if st.session_state.pet_profile_wizard_active:
         render_profile_wizard(language)
     if st.session_state.pop("pet_profile_wizard_done", False):
         st.success(tr("Perfil compartido actualizado.", "Shared pet profile updated.", language))
@@ -644,7 +649,7 @@ with st.sidebar:
     with st.expander(tr("📚 Fuentes", "📚 Sources", language), expanded=False):
         mobile_web_on = st.toggle(tr("Permitir búsqueda web", "Allow web search", language), value=True, key="mobile_web_on")
 
-species = mobile_species
+species = "" if mobile_species == PROFILE_SPECIES_PROMPT else mobile_species
 pet_name = mobile_pet_name
 breed = mobile_breed
 pet_age = mobile_pet_age
@@ -669,18 +674,17 @@ shared_pet_profile, shared_profile_revision = save_shared_profile({
 })
 st.session_state["_shared_profile_revision"] = shared_profile_revision
 shared_profile_complete = is_shared_profile_complete()
-if not shared_profile_complete:
-    st.session_state.messages = []
-    st.session_state.previous_response_id = None
-    if not st.session_state.pet_profile_wizard_active:
-        begin_profile_wizard()
 
+profile_is_identified = bool(species.strip() and pet_name.strip())
+if profile_is_identified and not shared_profile_complete:
+    mark_shared_profile_complete()
+    shared_profile_complete = True
 profile_values = {
-    "species": species.lower(),
-    "pet_name": pet_name,
-    "breed": breed,
-    "age": pet_age_for_profile,
-    "sex": pet_sex,
+    "species": species.lower() if profile_is_identified else "",
+    "pet_name": pet_name if profile_is_identified else "",
+    "breed": breed if profile_is_identified else "",
+    "age": pet_age_for_profile if profile_is_identified else None,
+    "sex": pet_sex if profile_is_identified else "",
     "language": language,
     "country": country,
     "state": region,
@@ -745,21 +749,17 @@ with st.container(key="alma_main_content"):
         <div class="prw-hero-sub">{tr('Asistente virtual de Pets R Wise para orientación veterinaria general.','Pets R Wise virtual assistant for general veterinary guidance.',language)}</div>
         <span class="prw-hero-pill">✦ {tr('Asistente virtual · No sustituye a una veterinaria','AI assistant · Not a substitute for a veterinarian',language)}</span>
         {voice_cta}</div></section>""",unsafe_allow_html=True)
-    if st.session_state.nav == "chat" and not shared_profile_complete:
-        with st.container(border=True):
-            st.subheader(tr("Antes de empezar, conozcamos a tu mascota", "First, let's get to know your pet", language))
-            st.write(tr(
-                "Completa la especie y el nombre de tu mascota para habilitar el chat. Raza, edad y sexo son opcionales; puedes indicar que no los sabes.",
-                "Enter your pet's species and name to unlock the chat. Breed, age and sex are optional; you can mark them as unknown.",
-                language,
-            ))
-            render_profile_wizard(language)
-        st.stop()
     if st.session_state.nav == "chat":
         if not st.session_state.messages:
-            welcome = tr(
-                f"¿Qué te gustaría consultar sobre {pet_name}?",
-                f"What would you like help with for {pet_name}?", language)
+            welcome = (
+                tr(
+                    f"¿Qué te gustaría consultar sobre {pet_name}?",
+                    f"What would you like help with for {pet_name}?", language)
+                if profile_is_identified
+                else tr(
+                    "¿Qué te gustaría consultar sobre tu mascota?",
+                    "What would you like help with for your pet?", language)
+            )
             actions = [
                 ("dog_mockup.png", tr("Tiene síntomas", "Has symptoms", language),
                  tr("Mi mascota tiene síntomas. Ayúdame a ordenarlos, una pregunta a la vez.", "My pet has symptoms. Help me organize them, one question at a time.", language)),
