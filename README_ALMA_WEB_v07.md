@@ -6,8 +6,9 @@
 
 - Experiencia inspirada en el mockup aprobado: identidad rosa/blanco, logo oficial original de PetsRWise, menú lateral, cabecera ALMA, avatar ilustrativo y botones de acción rápida.
 - Panel derecho: especie, mascota, ubicación escrita manualmente, idioma/voz, velocidad por defecto 1.20×, biblioteca y alertas.
-- Antes de habilitar el chat, el perfil interactivo solicita especie y nombre de la mascota; raza, edad y sexo pueden omitirse. El perfil se comparte localmente entre el chat y el piloto de voz.
+- El chat y las acciones rápidas están disponibles sin completar un cuestionario. La ficha de la mascota se puede completar o editar desde la barra lateral y se comparte localmente entre el chat y el piloto de voz.
 - Conversación con memoria de sesión a través de Responses API. Recuperación de múltiples Vector Stores y búsqueda web mediante el backend actual. Las afirmaciones sobre servicios y funciones de PetsRWise deben basarse en fuentes configuradas; si no hay una fuente, ALMA indica que no puede confirmarlas.
+- Después de conversar, el usuario puede solicitar un PDF con la ficha básica de la mascota y un borrador de resumen para el veterinario. El resumen usa solo mensajes del usuario, se puede editar y requiere confirmación; el archivo se descarga, no se envía ni se guarda como expediente. No es un diagnóstico.
 - Búsqueda de clínicas en pantalla propia; **resultados web no verificados**, sin reservas ni ubicación GPS.
 - Micrófono opcional y síntesis de voz por turnos en español latinoamericano e inglés estadounidense.
 - Botón «Nueva conversación». Pantallas de explicación y avisos de uso interno.
@@ -37,7 +38,7 @@ cd ~/Desktop/"ALMA beta"
 unzip -o ~/Downloads/ALMA_Web_v0_7_UX_PetsRWise.zip -d .
 source .venv/bin/activate
 python -m pip install -r requirements_alma_web.txt
-python -m unittest test_alma_backend.py
+python -m unittest test_alma_backend.py test_vet_report.py test_app.py
 python -m streamlit run app.py
 ```
 
@@ -116,7 +117,7 @@ Los logos en `assets/petsrwise_logo_original.png` y `assets/petsrwise_icon.png` 
 
 ## Seguridad y próximos pasos
 
-- **No usar casos reales, datos privados, citas, reservas o expedientes clínicos** en este prototipo.
+- No incluir datos personales de contacto. El PDF es una ayuda de comunicación revisada por el tutor, no un expediente médico ni un diagnóstico; no usar la app para retrasar atención veterinaria.
 - La detección por frases es solo una demostración, no un sistema de triaje validado.
 - Los nombres/direcciones de clínicas vienen de búsqueda web y pueden estar desactualizados; confirmar antes de acudir.
 - Para producción: revisión clínica de expertos por especie y jurisdicción, controles independientes de urgencias, protección de datos, sistema de clínicas verificadas, evaluación y aprobaciones.

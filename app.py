@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 import streamlit.components.v1 as components
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from PIL import Image
 
 from alma_backend import AlmaProfile, ask_alma, possible_emergency, emergency_message, vector_ids_from_env
@@ -29,6 +29,11 @@ from alma_profile_store import (
     save_shared_profile,
 )
 from alma_voice import DEFAULT_SPEED, synthesize_reply, transcribe_recording
+from vet_report import (
+    build_vet_report_pdf,
+    summarize_owner_messages,
+    vet_report_filename,
+)
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
@@ -132,6 +137,14 @@ def esc(s: str) -> str:
 
 def tr(es: str, en: str, language: str) -> str:
     return es if language == "Español" else en
+
+
+def clear_vet_report_draft() -> None:
+    st.session_state["vet_report_open"] = False
+    st.session_state.pop("vet_report_summary", None)
+    st.session_state.pop("vet_report_confirmed", None)
+    for field in ("pet_name", "species", "breed", "age", "sex"):
+        st.session_state.pop(f"vet_report_{field}", None)
 
 
 PROFILE_WIDGET_KEYS = {
@@ -470,6 +483,7 @@ for key, val in {
     "locator_reply": None,
     "pet_profile_wizard_active": False,
     "pet_profile_wizard_step": 0,
+    "vet_report_open": False,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = val
@@ -572,6 +586,7 @@ with st.sidebar:
         st.session_state.messages = []
         st.session_state.previous_response_id = None
         st.session_state.locator_reply = None
+        clear_vet_report_draft()
         st.rerun()
     st.caption(tr("ALMA es una asistente de IA para orientación general; no sustituye a una veterinaria. Ante una posible urgencia, contacta ahora a un servicio veterinario de urgencias.",
                   "ALMA is an AI assistant for general guidance, not a substitute for a veterinarian. For a possible emergency, contact an emergency veterinarian now.", language))
@@ -703,6 +718,7 @@ if st.session_state.get("profile_signature") not in (None, signature):
     st.session_state.messages = []
     st.session_state.previous_response_id = None
     st.session_state.locator_reply = None
+    clear_vet_report_draft()
 st.session_state.profile_signature = signature
 
 
@@ -835,6 +851,7 @@ with st.container(key="alma_main_content"):
         follow_chat_response(enabled=bool(question))
 
         if question:
+            clear_vet_report_draft()
             st.session_state.messages.append({"role": "user", "content": question})
             with st.chat_message("user", avatar="👤"):
                 st.markdown(question)
@@ -868,6 +885,141 @@ with st.container(key="alma_main_content"):
                                     "OpenAI connection error; check credentials, vector stores or internet.",language))
                         st.caption(type(ex).__name__)
                         st.session_state.messages.pop()
+        if st.session_state.messages:
+            st.divider()
+            if not st.session_state.vet_report_open and st.button(
+                tr("📄 Preparar reporte para el veterinario", "📄 Prepare a vet visit report", language),
+                key="prepare_vet_report",
+                use_container_width=True,
+            ):
+                if not os.getenv("OPENAI_API_KEY"):
+                    st.error(tr(
+                        "Configura OPENAI_API_KEY para preparar el borrador.",
+                        "Configure OPENAI_API_KEY to prepare the draft.",
+                        language,
+                    ))
+                else:
+                    try:
+                        with st.spinner(tr(
+                            "Preparando un borrador para revisar…",
+                            "Preparing a draft for your review…",
+                            language,
+                        )):
+                            draft = summarize_owner_messages(
+                                OpenAI(timeout=60, max_retries=1),
+                                st.session_state.messages,
+                                language,
+                                model,
+                            )
+                    except (OpenAIError, ValueError) as ex:
+                        st.error(tr(
+                            "No se pudo preparar el borrador. Inténtalo de nuevo.",
+                            "The draft could not be prepared. Please try again.",
+                            language,
+                        ))
+                        st.caption(type(ex).__name__)
+                    else:
+                        report_profile = {
+                            "pet_name": pet_name if profile_is_identified else "",
+                            "species": species if profile_is_identified else "",
+                            "breed": breed if profile_is_identified else "",
+                            "age": pet_age_for_profile if profile_is_identified else None,
+                            "sex": pet_sex if profile_is_identified else "",
+                        }
+                        for field, value in report_profile.items():
+                            if field == "age" and isinstance(value, (int, float)):
+                                unit = "años" if language == "Español" else "years"
+                                value = f"{value:g} {unit}"
+                            st.session_state[f"vet_report_{field}"] = (
+                                "" if value is None else str(value)
+                            )
+                        st.session_state.vet_report_summary = draft
+                        st.session_state.vet_report_confirmed = False
+                        st.session_state.vet_report_open = True
+
+            if st.session_state.vet_report_open:
+                st.subheader(tr("Revisa el borrador", "Review the draft", language))
+                st.button(
+                    tr("Cerrar borrador", "Close draft", language),
+                    key="close_vet_report",
+                    on_click=clear_vet_report_draft,
+                )
+                st.info(tr(
+                    "El resumen se basa solo en tus mensajes. Revisa y corrige también la ficha de la mascota antes de descargar.",
+                    "The summary uses only your messages. Also review and correct the pet profile before downloading.",
+                    language,
+                ))
+                with st.expander(
+                    tr("Ficha de la mascota para el PDF", "Pet profile for the PDF", language),
+                    expanded=True,
+                ):
+                    report_name = st.text_input(
+                        tr("Nombre", "Name", language),
+                        key="vet_report_pet_name",
+                        max_chars=50,
+                    )
+                    report_species = st.text_input(
+                        tr("Especie", "Species", language),
+                        key="vet_report_species",
+                        max_chars=60,
+                    )
+                    report_breed = st.text_input(
+                        tr("Raza / tipo", "Breed / type", language),
+                        key="vet_report_breed",
+                        max_chars=70,
+                    )
+                    report_age = st.text_input(
+                        tr("Edad (años o descripción)", "Age (years or description)", language),
+                        key="vet_report_age",
+                        max_chars=40,
+                    )
+                    report_sex = st.text_input(
+                        tr("Sexo", "Sex", language),
+                        key="vet_report_sex",
+                        max_chars=30,
+                    )
+                report_summary = st.text_area(
+                    tr("Resumen para el veterinario", "Summary for the veterinarian", language),
+                    key="vet_report_summary",
+                    height=260,
+                )
+                report_confirmed = st.checkbox(
+                    tr(
+                        "Confirmo que revisé la ficha y el resumen; este reporte no es un diagnóstico.",
+                        "I reviewed the pet profile and summary; this report is not a diagnosis.",
+                        language,
+                    ),
+                    key="vet_report_confirmed",
+                )
+                if report_confirmed and report_summary.strip():
+                    report_profile = {
+                        "pet_name": report_name,
+                        "species": report_species,
+                        "breed": report_breed,
+                        "age": report_age,
+                        "sex": report_sex,
+                    }
+                    pdf_data = build_vet_report_pdf(report_profile, report_summary, language)
+                    st.download_button(
+                        tr("Descargar reporte PDF", "Download PDF report", language),
+                        data=pdf_data,
+                        file_name=vet_report_filename(report_profile["pet_name"]),
+                        mime="application/pdf",
+                        key="download_vet_report",
+                        use_container_width=True,
+                    )
+                elif report_confirmed:
+                    st.warning(tr(
+                        "El resumen está vacío. Agrega información antes de descargar.",
+                        "The summary is empty. Add information before downloading.",
+                        language,
+                    ))
+        if st.session_state.messages:
+            st.caption(tr(
+                "Al solicitarlo, ALMA usará tus mensajes para preparar el borrador. El PDF se descarga en tu dispositivo; no se envía ni se guarda como expediente. Si es una urgencia, no demores la atención para crear el reporte.",
+                "When requested, ALMA uses your messages to prepare the draft. The PDF downloads to your device; it is not sent or stored as a medical record. For an emergency, do not delay care to create a report.",
+                language,
+            ))
     elif st.session_state.nav == "locator":
         with st.container(border=True, key="vet_search"):
             st.caption(tr("Completa los datos y pulsa Buscar veterinarios.", "Enter your details and select Find veterinarians.", language))

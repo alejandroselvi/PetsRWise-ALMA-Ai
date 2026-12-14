@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,8 +23,31 @@ class OptionalProfileHomeTest(unittest.TestCase):
             "Solo necesito orientación",
         }.issubset(buttons))
         self.assertIn("📝 Completar perfil paso a paso", buttons)
+        self.assertNotIn("📄 Preparar reporte para el veterinario", buttons)
         self.assertFalse(any("Antes de empezar" in item.value for item in app.subheader))
         self.assertFalse(any("Pregunta " in item.value for item in app.caption))
+
+    def test_vet_report_download_requires_review_confirmation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            profile_path = Path(directory) / "profile.sqlite3"
+            with patch("alma_profile_store.PROFILE_PATH", profile_path), \
+                 patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}), \
+                 patch(
+                     "vet_report.summarize_owner_messages",
+                     return_value="Motivo de consulta: No informado.",
+                 ):
+                app = AppTest.from_file("app.py", default_timeout=20).run()
+                app.session_state["messages"] = [
+                    {"role": "user", "content": "Mi perro no quiere comer."}
+                ]
+                app.run()
+                app.button(key="prepare_vet_report").click().run()
+
+                self.assertEqual(len(app.get("download_button")), 0)
+                next(
+                    item for item in app.checkbox if item.key == "vet_report_confirmed"
+                ).set_value(True).run()
+                self.assertEqual(len(app.get("download_button")), 1)
 
 
 if __name__ == "__main__":
