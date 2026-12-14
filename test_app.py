@@ -27,6 +27,8 @@ class OptionalProfileHomeTest(unittest.TestCase):
         hero_html = "\n".join(item.value for item in app.markdown)
         self.assertIn("Foto ilustrativa de ALMA", hero_html)
         self.assertIn("Robot asistente de ALMA", hero_html)
+        self.assertNotIn("prw-hero-features", hero_html)
+        self.assertNotIn("Preguntas de salud", hero_html)
         self.assertFalse(any("Antes de empezar" in item.value for item in app.subheader))
         self.assertFalse(any("Pregunta " in item.value for item in app.caption))
 

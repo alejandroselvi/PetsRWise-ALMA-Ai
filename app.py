@@ -404,7 +404,7 @@ st.markdown("""
 .prw-brand-name{font-size:1.32rem;font-weight:900;color:#24283B;letter-spacing:-.04em;line-height:1;white-space:nowrap;}
 .prw-brand-name b{color:#2563EB;font-family:PetsRWiseHeyComics,sans-serif!important;font-weight:400!important;letter-spacing:0;}
 .prw-brand-lab{display:block;font-size:.62rem;color:#7E6676;font-weight:850;letter-spacing:.12em;text-transform:uppercase;margin-top:5px;}
-.prw-hero{background:linear-gradient(110deg,#FCE7F1,#FFF9FC 54%,#EEF3FF);border-radius:25px;padding:18px 22px;display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(145px,175px) minmax(85px,110px);gap:14px;align-items:center;border:1px solid #F1E5F0;margin-bottom:17px;min-height:205px;overflow:hidden;}
+.prw-hero{background:linear-gradient(110deg,#FCE7F1,#FFF9FC 54%,#EEF3FF);border-radius:25px;padding:18px 22px;display:grid;grid-template-columns:minmax(75px,100px) minmax(0,1fr) minmax(85px,110px);gap:14px;align-items:center;border:1px solid #F1E5F0;margin-bottom:17px;min-height:205px;overflow:hidden;}
 .prw-hero-copy{min-width:0;}
 .prw-alma-photo{display:block;width:100%;height:142px;object-fit:cover;object-position:center 24%;border:3px solid #fff;border-radius:25px 25px 18px 18px;background:#fff0f7;box-shadow:0 8px 18px #9F4D9620;}
 .prw-robot{display:block;width:100%;height:166px;object-fit:contain;filter:drop-shadow(0 9px 14px #9F4D9630);}
@@ -416,9 +416,6 @@ st.markdown("""
 .prw-hero-chat:hover{border-color:#E92787;color:#A91E60!important;background:#FFF8FB;}
 .prw-hero-chat:focus-visible{outline:3px solid #A91E60;outline-offset:3px;}
 .prw-hero-pill{display:block;color:#A15C7B;font-size:.66rem;font-weight:650;margin-top:8px;}
-.prw-hero-features{list-style:none;margin:0;padding:0 0 0 15px;border-left:1px solid #EBDCE8;display:grid;gap:7px;min-width:0;}
-.prw-hero-features li{display:flex;align-items:center;gap:7px;min-width:0;padding:6px 8px;border:1px solid #F0E7F0;border-radius:12px;background:#FFFFFFD9;color:#383447;font-size:.67rem;font-weight:650;line-height:1.25;}
-.prw-feature-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 17px;width:17px;height:17px;border-radius:6px;background:#FFF0F7;color:#E92787;font-size:.72rem;font-weight:800;}
 .prw-home-voice-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:14px;padding:10px 16px;border:1px solid #E92787;border-radius:14px;background:#E92787;color:#fff!important;font-size:.9rem;font-weight:650;text-decoration:none!important;box-shadow:0 5px 14px #E9278726;transition:background .15s ease,transform .15s ease;}
 .prw-home-voice-cta:hover{background:#C91D70;transform:translateY(-1px);}
 .prw-home-voice-cta:focus-visible{outline:3px solid #8E1550;outline-offset:3px;}
@@ -455,7 +452,7 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
 
 @media(max-width:768px){
   .prw-bar{height:56px;padding-bottom:10px;margin-bottom:10px;}
-  .prw-hero{grid-template-columns:58px minmax(0,1fr) 64px;grid-template-areas:"alma copy robot" "features features features";gap:9px 8px;padding:12px!important;border-radius:19px!important;align-items:center;}
+  .prw-hero{grid-template-columns:58px minmax(0,1fr) 64px;grid-template-areas:"alma copy robot";gap:9px 8px;padding:12px!important;border-radius:19px!important;align-items:center;}
   .prw-alma-photo{grid-area:alma;height:104px;border-width:2px;border-radius:19px 19px 14px 14px;}
   .prw-robot{grid-area:robot;height:120px;}
   .prw-hero-copy{grid-area:copy;}
@@ -464,9 +461,6 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
   .prw-hero-eyebrow{font-size:.56rem;margin-bottom:4px;}
   .prw-hero-chat{margin-top:8px;padding:6px 9px;font-size:.69rem;}
   .prw-hero-pill{font-size:.61rem;margin-top:6px;line-height:1.3;}
-  .prw-hero-features{grid-area:features;padding:9px 0 0;border-left:0;border-top:1px solid #EBDCE8;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
-  .prw-hero-features li{padding:5px 6px;font-size:.62rem;}
-  .prw-feature-icon{flex-basis:16px;width:16px;height:16px;}
   .prw-home-voice-cta{width:auto;margin-top:8px;padding:7px 10px;font-size:.76rem;}
   h2.prw-quick-title{font-size:.98rem!important;}
   .st-key-prw_quick_actions [data-testid="stColumn"]{padding:9px 8px 6px;border-radius:15px;}
@@ -779,16 +773,6 @@ with st.container(key="alma_main_content"):
                 voice_cta = (
                     f'<p class="prw-home-voice-help">{tr("La llamada en vivo aún no está configurada en este entorno.","Live voice is not configured in this environment yet.",language)}</p>'
                 )
-        hero_features = (
-            ("✚", tr("Preguntas de salud", "Health questions", language)),
-            ("✦", tr("Recomendaciones", "Personalized guidance", language)),
-            ("▣", tr("Reporte para el veterinario", "Vet visit report", language)),
-            ("⌖", tr("Buscar una clínica", "Find a clinic", language)),
-        )
-        feature_items = "".join(
-            f'<li><span class="prw-feature-icon" aria-hidden="true">{icon}</span>{label}</li>'
-            for icon, label in hero_features
-        )
         st.markdown(f"""<section class="prw-hero" aria-labelledby="prw-home-title">
         <img class="prw-alma-photo" src="{uri('portrait_mockup.png')}" alt="{tr('Foto ilustrativa de ALMA','Illustrative photo of ALMA',language)}">
         <div class="prw-hero-copy">
@@ -798,8 +782,7 @@ with st.container(key="alma_main_content"):
         <a class="prw-hero-chat" href="#prw-quick-actions">{tr('Chatea con ALMA','Chat with ALMA',language)} <span aria-hidden="true">→</span></a>
         {voice_cta}
         <div class="prw-hero-pill">{tr('Orientación general; no sustituye a una veterinaria.','General guidance; not a substitute for a veterinarian.',language)}</div>
-        </div><ul class="prw-hero-features" aria-label="{tr('Funciones de ALMA','ALMA features',language)}">{feature_items}</ul>
-        <img class="prw-robot" src="{uri('alma_robot.svg')}" alt="{tr('Robot asistente de ALMA','ALMA assistant robot',language)}"></section>""",unsafe_allow_html=True)
+        </div><img class="prw-robot" src="{uri('alma_robot.svg')}" alt="{tr('Robot asistente de ALMA','ALMA assistant robot',language)}"></section>""",unsafe_allow_html=True)
     if st.session_state.nav == "chat":
         if not st.session_state.messages:
             welcome = (
