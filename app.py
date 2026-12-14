@@ -61,7 +61,11 @@ SPECIES_CHOICES = {
 
 def uri(filename: str) -> str:
     path = ASSETS / filename
-    mime = "image/jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
+    mime = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".svg": "image/svg+xml",
+    }.get(path.suffix.lower(), "image/png")
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
 
@@ -402,6 +406,8 @@ st.markdown("""
 .prw-brand-lab{display:block;font-size:.62rem;color:#7E6676;font-weight:850;letter-spacing:.12em;text-transform:uppercase;margin-top:5px;}
 .prw-hero{background:linear-gradient(110deg,#FCE7F1,#FFF9FC 62%,#FFF0F7);border-radius:25px;padding:23px 26px;display:flex;gap:24px;align-items:center;border:1px solid #F7E1ED;margin-bottom:17px;min-height:215px;}
 .prw-face{width:150px!important;height:150px!important;border-radius:28px!important;object-fit:contain!important;background:#FFF;padding:10px;box-shadow:0 10px 22px #D24A8918!important;}
+.prw-hero-copy{min-width:0;flex:1;}
+.prw-robot{width:156px;height:170px;flex:0 0 156px;object-fit:contain;filter:drop-shadow(0 9px 14px #9F4D9630);}
 .prw-hero-title{padding:0!important;font-size:clamp(1.9rem,3.6vw,3.25rem);font-weight:700;letter-spacing:-.045em;line-height:1.05;margin:0 0 12px;color:#192036;}
 .prw-hero-title b{color:#F32588;}
 .prw-hero-sub{font-size:1.01rem;color:#3F4354;line-height:1.45;}
@@ -445,6 +451,7 @@ div[data-testid="stElementContainer"]:has(> [aria-label="alma_fixed_composer"]){
   .prw-hero{gap:12px;padding:14px!important;border-radius:19px!important;align-items:flex-start;}
   .prw-face{display:none!important;}
   .prw-hero>div{min-width:0;flex:1;}
+  .prw-robot{width:72px!important;height:84px!important;flex:0 0 72px;align-self:center;}
   .prw-hero .prw-hero-title{font-size:clamp(1.4rem,6.5vw,1.65rem)!important;letter-spacing:-.045em!important;line-height:1.1!important;margin:0 0 7px!important;white-space:normal;}
   .prw-hero-sub{font-size:.88rem;line-height:1.45;}
   .prw-hero-pill{margin-top:8px;padding:5px 9px;font-size:.68rem;}
@@ -761,10 +768,10 @@ with st.container(key="alma_main_content"):
                     f'<p class="prw-home-voice-help">{tr("La llamada en vivo aún no está configurada en este entorno.","Live voice is not configured in this environment yet.",language)}</p>'
                 )
         st.markdown(f"""<section class="prw-hero" aria-labelledby="prw-home-title"><img class="prw-face" src="{uri('portrait_mockup.png')}" alt="Foto ilustrativa de ALMA">
-        <div><h1 id="prw-home-title" class="prw-hero-title">{tr('Hola, soy','Hello, I’m',language)} <b>ALMA</b></h1>
+        <div class="prw-hero-copy"><h1 id="prw-home-title" class="prw-hero-title">{tr('Hola, soy','Hello, I’m',language)} <b>ALMA</b></h1>
         <div class="prw-hero-sub">{tr('Asistente virtual de Pets R Wise para orientación veterinaria general.','Pets R Wise virtual assistant for general veterinary guidance.',language)}</div>
         <span class="prw-hero-pill">✦ {tr('Asistente virtual · No sustituye a una veterinaria','AI assistant · Not a substitute for a veterinarian',language)}</span>
-        {voice_cta}</div></section>""",unsafe_allow_html=True)
+        {voice_cta}</div><img class="prw-robot" src="{uri('alma_robot.svg')}" alt="{tr('Robot asistente de ALMA','ALMA assistant robot',language)}"></section>""",unsafe_allow_html=True)
     if st.session_state.nav == "chat":
         if not st.session_state.messages:
             welcome = (
