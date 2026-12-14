@@ -16,7 +16,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 ASSETS = Path(__file__).resolve().parent / "assets" / "fonts"
 REGULAR_FONT = "ALMAPoppins"
@@ -218,7 +218,15 @@ def build_vet_report_pdf(profile: dict, summary: str, language: str) -> bytes:
         title="Reporte para consulta veterinaria" if spanish else "Veterinary visit report",
         author="PetsRWise ALMA",
     )
+    logo = Image(
+        str(ASSETS.parent / "petsrwise_website_logo.png"),
+        width=0.52 * inch,
+        height=0.52 * inch,
+    )
+    logo.hAlign = "CENTER"
     story = [
+        logo,
+        Spacer(1, 4),
         Paragraph("PetsRWise · ALMA", styles["Brand"]),
         Paragraph(
             "Reporte para consulta veterinaria" if spanish else "Veterinary visit report",

@@ -47,6 +47,7 @@ class VetReportTests(unittest.TestCase):
 
         self.assertTrue(pdf.startswith(b"%PDF-"))
         self.assertTrue(pdf.rstrip().endswith(b"%%EOF"))
+        self.assertIn(b"/Subtype /Image", pdf)
 
     def test_download_filename_is_safe_and_dated(self):
         generated_at = datetime(2026, 12, 14, tzinfo=timezone.utc)
