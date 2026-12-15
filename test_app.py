@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 
@@ -28,7 +29,10 @@ class OptionalProfileHomeTest(unittest.TestCase):
         self.assertIn("Foto ilustrativa de ALMA", hero_html)
         self.assertIn("Robot asistente de ALMA", hero_html)
         self.assertIn("Tu asistente veterinaria con IA", hero_html)
-        self.assertIn("Un perro y un gato", hero_html)
+        with Image.open(Path("assets/alma_portrait_cutout.png")) as alma_photo:
+            self.assertEqual(alma_photo.mode, "RGBA")
+            self.assertEqual(alma_photo.getpixel((0, 0))[3], 0)
+        self.assertNotIn("Un perro y un gato", hero_html)
         self.assertNotIn("prw-hero-features", hero_html)
         self.assertNotIn("Preguntas de salud", hero_html)
         self.assertFalse(any("Antes de empezar" in item.value for item in app.subheader))
